@@ -20,7 +20,7 @@ jobs:
           node-version: 22
           cache: pnpm
           registry-url: https://registry.npmjs.org
-      - run: npm install -g npm@11
+      - run: npm install -g npm@latest
       - run: pnpm install --frozen-lockfile
       - run: pnpm build && pnpm test
       # pnpm pack rewrites workspace:* dependencies to real versions; npm publish handles OIDC and provenance.

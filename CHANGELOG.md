@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.1 (December 2026)
+
+Store checker fixes found while running the first India readiness report:
+
+- Product page discovery no longer mistakes theme assets (e.g. Shopify `/cdn/shop/files/...png`) for product pages.
+- Follows redirects (e.g. `brand.in` → `www.brand.in`) before matching links and checking `/.well-known` files.
+- Uses Shopify's public `products.json` and child sitemaps with query strings to find a product page.
+- Tries up to three product pages before reporting missing Product markup.
+- Detects GTINs placed inside `offers`.
+
 ## 0.1.0 (December 2026)
 
 First public release.

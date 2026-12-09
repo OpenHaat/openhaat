@@ -128,48 +128,102 @@ async function safe(fetcher: Fetcher, url: string): Promise<FetchResult | undefi
   }
 }
 
-async function findProductPage(fetcher: Fetcher, origin: string, pageUrl: string, robots: string | undefined, homeHtml: string): Promise<string | undefined> {
-  const candidates = new Set<string>();
-  // Links on the homepage that look like product pages.
+const ASSET = /\.(png|jpe?g|gif|webp|avif|svg|ico|css|js|mjs|json|xml|txt|pdf|woff2?|ttf|mp4|webm)$/i;
+const sameSite = (a: URL, origin: string) => a.hostname.replace(/^www\./, "") === new URL(origin).hostname.replace(/^www\./, "");
+
+/** True for URLs that look like a single product page (not assets, collections or carts). */
+export function looksLikeProductUrl(u: URL): boolean {
+  const path = u.pathname;
+  if (ASSET.test(path) || /\/cdn\/|\/static\/|\/assets?\/|\/wp-content\//i.test(path)) return false;
+  if (/\/(collections?|category|categories|tag|tags|cart|checkout|account|search|blogs?|pages)(\/|$)/i.test(path) && !/\/products?\//i.test(path)) return false;
+  return /\/(products?|p|item|dp|buy)\/[^/]+/i.test(path) || /\/[a-z0-9-]+-p-?\d+|\/[a-z0-9-]{8,}\/\d{5,}(\.html)?$|\.html$/i.test(path);
+}
+
+const decode = (s: string) => s.replace(/&amp;/g, "&");
+
+async function findProductPages(fetcher: Fetcher, origin: string, pageUrl: string, robots: string | undefined, homeHtml: string, platform?: string): Promise<string[]> {
+  const found: string[] = [];
+  const add = (u: string) => {
+    if (!found.includes(u) && found.length < 3) found.push(u);
+  };
+  // 1. Product links on the homepage.
   for (const m of homeHtml.matchAll(/href=["']([^"'#]+)["']/gi)) {
     let abs: URL;
     try {
-      abs = new URL(m[1], pageUrl);
+      abs = new URL(decode(m[1]), pageUrl);
     } catch {
       continue;
     }
-    if (abs.origin !== origin) continue;
-    if (/\/(products?|p|item|shop)\/[^/?]+/i.test(abs.pathname) && !/\/(collections?|category|categories|tag|cart|account)\b/i.test(abs.pathname)) {
-      candidates.add(abs.toString());
-    }
-    if (candidates.size >= 3) break;
+    if (!sameSite(abs, origin) || !/^https?:$/.test(abs.protocol)) continue;
+    if (/\/products?\/[^/]+/i.test(abs.pathname) && looksLikeProductUrl(abs)) add(abs.toString());
+    if (found.length >= 3) break;
   }
-  if (candidates.size) return Array.from(candidates)[0];
-  // Sitemaps.
+  if (found.length) return found;
+  // 2. Shopify exposes product handles publicly.
+  if (platform === "Shopify") {
+    const r = await safe(fetcher, `${origin}/products.json?limit=3`);
+    if (r && r.status === 200) {
+      try {
+        for (const p of JSON.parse(r.text).products ?? []) if (p?.handle) add(`${origin}/products/${p.handle}`);
+      } catch {
+        /* not JSON */
+      }
+    }
+    if (found.length) return found;
+  }
+  // 3. Other product-looking links on the homepage.
+  for (const m of homeHtml.matchAll(/href=["']([^"'#]+)["']/gi)) {
+    let abs: URL;
+    try {
+      abs = new URL(decode(m[1]), pageUrl);
+    } catch {
+      continue;
+    }
+    if (sameSite(abs, origin) && /^https?:$/.test(abs.protocol) && looksLikeProductUrl(abs) && abs.pathname.length > 1) add(abs.toString());
+    if (found.length >= 3) break;
+  }
+  if (found.length) return found;
+  // 4. Sitemaps (including Shopify-style child sitemaps with query strings).
   const maps = new Set<string>([`${origin}/sitemap.xml`, `${origin}/sitemap_index.xml`, `${origin}/product-sitemap.xml`]);
   for (const m of (robots ?? "").matchAll(/^\s*sitemap:\s*(\S+)/gim)) maps.add(m[1]);
+  const isXml = (u: string) => /\.xml(\.gz)?(\?|$)/i.test(u);
   let tried = 0;
   for (const map of maps) {
-    if (tried++ > 4) break;
+    if (tried++ > 4 || found.length) break;
     const r = await safe(fetcher, map);
     if (!r || r.status !== 200) continue;
     const locs = sitemapUrls(r.text);
-    const productLoc = locs.find((u) => /\/(products?|p|item)\/[^/]+/i.test(u) && !u.endsWith(".xml"));
-    if (productLoc) return productLoc;
-    const child = locs.find((u) => /product/i.test(u) && u.endsWith(".xml"));
+    for (const u of locs) {
+      try {
+        if (!isXml(u) && looksLikeProductUrl(new URL(u))) add(u);
+      } catch {
+        /* ignore */
+      }
+    }
+    if (found.length) break;
+    const child = locs.find((u) => /product/i.test(u) && isXml(u));
     if (child) {
       const c = await safe(fetcher, child);
-      const loc = c && c.status === 200 ? sitemapUrls(c.text).find((u) => !u.endsWith(".xml") && u.replace(/\/$/, "") !== origin) : undefined;
-      if (loc) return loc;
+      if (c && c.status === 200) {
+        for (const u of sitemapUrls(c.text)) {
+          if (isXml(u)) continue;
+          try {
+            const url = new URL(u);
+            if (url.pathname.length > 1 && !ASSET.test(url.pathname)) add(u);
+          } catch {
+            /* ignore */
+          }
+        }
+      }
     }
   }
-  return undefined;
+  return found;
 }
 
 export async function checkStoreUrl(inputUrl: string, fetcher: Fetcher): Promise<StoreCheckResult> {
   let url = inputUrl.trim();
   if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
-  const origin = new URL(url).origin;
+  let origin = new URL(url).origin;
   const checks: StoreCheck[] = [];
   const home = await safe(fetcher, url);
   const result = (reachable: boolean, platform?: string, productPage?: string): StoreCheckResult => {
@@ -182,6 +236,12 @@ export async function checkStoreUrl(inputUrl: string, fetcher: Fetcher): Promise
   if (!home || home.status >= 400) {
     checks.push({ key: "reachable", label: "Store reachable", status: "fail", weight: 100, detail: home ? `The homepage returned HTTP ${home.status}.` : "Could not load the homepage.", fix: "Check the URL. Some stores block automated checks." });
     return result(false);
+  }
+  // Use the final URL after redirects (e.g. example.in -> www.example.in) for everything else.
+  try {
+    origin = new URL(home.url || url).origin;
+  } catch {
+    /* keep */
   }
   const platform = detectPlatform(home.text);
   checks.push({
@@ -201,17 +261,19 @@ export async function checkStoreUrl(inputUrl: string, fetcher: Fetcher): Promise
     fix: blocked.length ? "Allow the AI agents you want to be found by. Blocking them hides your products from AI shopping." : undefined,
   });
 
-  const productPage = await findProductPage(fetcher, origin, home.url || url, robotsText, home.text);
+  const candidates = await findProductPages(fetcher, origin, home.url || url, robotsText, home.text, platform);
   let products = findProducts(extractJsonLd(home.text));
-  let pageChecked = url;
-  if (productPage) {
-    const p = await safe(fetcher, productPage);
-    if (p && p.status === 200) {
-      const found = findProducts(extractJsonLd(p.text));
-      if (found.length) {
-        products = found;
-        pageChecked = productPage;
-      }
+  let pageChecked = home.url || url;
+  let productPage: string | undefined = candidates[0];
+  for (const candidate of candidates) {
+    const p = await safe(fetcher, candidate);
+    if (!p || p.status !== 200) continue;
+    const found = findProducts(extractJsonLd(p.text));
+    if (found.length) {
+      products = found;
+      pageChecked = candidate;
+      productPage = candidate;
+      break;
     }
   }
   const prod = products[0];
@@ -228,7 +290,9 @@ export async function checkStoreUrl(inputUrl: string, fetcher: Fetcher): Promise
     fix: prod && hasPrice ? undefined : "Add schema.org Product JSON-LD with name, image, offers (price, priceCurrency INR, availability). OpenHaat can generate it.",
   });
   const variantGtin = prod?.hasVariant?.some?.((v: any) => v?.gtin || v?.gtin13 || v?.gtin12 || v?.gtin8 || v?.gtin14);
-  const gtin = prod && (prod.gtin || prod.gtin13 || prod.gtin12 || prod.gtin8 || prod.gtin14 || variantGtin);
+  const hasGtin = (o: any) => !!o && !!(o.gtin || o.gtin13 || o.gtin12 || o.gtin8 || o.gtin14);
+  const offerList = prod ? (Array.isArray(prod.offers) ? prod.offers : prod.offers ? [prod.offers] : []) : [];
+  const gtin = prod && (hasGtin(prod) || variantGtin || offerList.some(hasGtin));
   checks.push({
     key: "gtin", label: "Barcodes (GTIN) in product data", weight: 10,
     status: gtin ? "pass" : prod ? "warn" : "fail",

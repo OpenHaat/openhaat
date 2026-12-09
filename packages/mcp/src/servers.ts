@@ -4,7 +4,7 @@ import type { Fetcher, UcpProduct } from "@openhaat/core";
 import { registerOpenHaatTools, type FileAccess } from "./openhaat-tools.js";
 import { registerUcpCatalogTools } from "./ucp-tools.js";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.1.1";
 
 /** MCP server with the OpenHaat tools (score, convert, check, template). Pass `files` only for local use. */
 export function createOpenHaatServer(opts: { fetcher: Fetcher; files?: FileAccess }): McpServer {

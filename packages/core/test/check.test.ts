@@ -53,3 +53,46 @@ describe("store checker", () => {
     expect(res.score).toBe(0);
   });
 });
+
+describe("store checker: real-world regressions (report run, Dec 2026)", () => {
+  const productHtml = `<script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Serum","offers":[{"@type":"Offer","price":"599.00","priceCurrency":"INR","gtin13":"8901234567897"}]}</script>`;
+
+  it("ignores Shopify CDN assets and follows www redirects", async () => {
+    const res = await checkStoreUrl("shop.example", async (url) => {
+      const u = new URL(url);
+      if (u.pathname === "/" || u.pathname === "")
+        return { status: 200, url: "https://www.shop.example/", text: `<link href="/cdn/shop/files/favicon.png?v=1&amp;width=32"><a href="/collections/all">All</a><a href="https://www.shop.example/products/vitamin-c-serum">Serum</a> cdn.shopify.com` };
+      if (u.pathname === "/products/vitamin-c-serum") return { status: 200, url, text: productHtml };
+      return { status: 404, url, text: "" };
+    });
+    expect(res.platform).toBe("Shopify");
+    expect(res.productPage).toBe("https://www.shop.example/products/vitamin-c-serum");
+    expect(res.checks.find((c) => c.key === "product_data")?.status).toBe("pass");
+    expect(res.checks.find((c) => c.key === "gtin")?.status).toBe("pass");
+  });
+
+  it("uses Shopify products.json when the homepage has no product links", async () => {
+    const res = await checkStoreUrl("https://brand.example", async (url) => {
+      const u = new URL(url);
+      if (u.pathname === "/") return { status: 200, url, text: `<link rel="icon" href="/cdn/shop/files/logo.png"> Shopify.theme` };
+      if (u.pathname === "/products.json") return { status: 200, url, text: JSON.stringify({ products: [{ handle: "atta-5kg" }] }) };
+      if (u.pathname === "/products/atta-5kg") return { status: 200, url, text: productHtml };
+      return { status: 404, url, text: "" };
+    });
+    expect(res.productPage).toBe("https://brand.example/products/atta-5kg");
+    expect(res.checks.find((c) => c.key === "product_data")?.status).toBe("pass");
+  });
+
+  it("follows child sitemaps that have query strings", async () => {
+    const res = await checkStoreUrl("https://map.example", async (url) => {
+      const u = new URL(url);
+      if (u.pathname === "/") return { status: 200, url, text: "<html>no links</html>" };
+      if (u.pathname === "/sitemap.xml") return { status: 200, url, text: `<sitemapindex><sitemap><loc>https://map.example/sitemap_products_1.xml?from=1&amp;to=99</loc></sitemap></sitemapindex>` };
+      if (u.pathname === "/sitemap_products_1.xml") return { status: 200, url, text: `<urlset><url><loc>https://map.example/</loc></url><url><loc>https://map.example/products/kurta</loc></url></urlset>` };
+      if (u.pathname === "/products/kurta") return { status: 200, url, text: productHtml };
+      return { status: 404, url, text: "" };
+    });
+    expect(res.productPage).toBe("https://map.example/products/kurta");
+    expect(res.checks.find((c) => c.key === "product_data")?.status).toBe("pass");
+  });
+});
