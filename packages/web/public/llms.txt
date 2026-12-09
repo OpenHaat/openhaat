@@ -12,4 +12,5 @@
 ## Docs
 
 - [Source code and docs](https://github.com/openhaat/openhaat)
+- [State of Agent Readiness in India (Dec 2026)](https://openhaat.dev/report/): results for 100 Indian stores, with raw JSON and CSV
 - [India extension spec v0.1](https://github.com/openhaat/openhaat/tree/main/spec/india-extension/v0.1)

@@ -10,3 +10,4 @@ report/
 packages/web/public/samples/
 .wrangler/
 out/
+packages/web/public/spec/

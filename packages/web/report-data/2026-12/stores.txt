@@ -1,0 +1,121 @@
+# OpenHaat "State of Agent Readiness in India" store list (December 2026)
+# Format: URL, Name   — lines starting with # are ignored.
+# Run: npx openhaat report stores.txt --out report
+
+# --- Beauty & personal care (16)
+mamaearth.in, Mamaearth
+thedermaco.com, The Derma Co
+beminimalist.co, Minimalist
+sugarcosmetics.com, SUGAR Cosmetics
+plumgoodness.com, Plum
+mcaffeine.com, mCaffeine
+wowskinscienceindia.com, WOW Skin Science
+bombayshavingcompany.com, Bombay Shaving Company
+forestessentialsindia.com, Forest Essentials
+kamaayurveda.com, Kama Ayurveda
+myglamm.com, MyGlamm
+dotandkey.com, Dot & Key
+bellavitaorganic.com, Bella Vita
+discoverpilgrim.com, Pilgrim
+foxtale.in, Foxtale
+plixlife.com, Plix
+
+# --- Food & beverage (15)
+thewholetruthfoods.com, The Whole Truth
+bluetokaicoffee.com, Blue Tokai Coffee
+sleepyowl.co, Sleepy Owl Coffee
+yogabars.in, Yoga Bar
+slurrpfarm.com, Slurrp Farm
+vahdamteas.in, Vahdam Teas
+chaipoint.com, Chai Point
+licious.in, Licious
+epigamia.com, Epigamia
+haldirams.com, Haldiram's
+countrydelight.in, Country Delight
+opensecret.in, Open Secret
+farmley.com, Farmley
+twobrothersindiashop.com, Two Brothers Organic Farms
+pintola.in, Pintola
+
+# --- Fashion & apparel (15)
+thesouledstore.com, The Souled Store
+bewakoof.com, Bewakoof
+snitch.com, Snitch
+fabindia.com, Fabindia
+biba.in, BIBA
+libas.in, Libas
+wforwoman.com, W for Woman
+rarerabbit.in, Rare Rabbit
+bonkerscorner.com, Bonkers Corner
+manyavar.com, Manyavar
+jaypore.com, Jaypore
+nicobar.com, Nicobar
+westside.com, Westside
+faballey.com, FabAlley
+powerlook.in, Powerlook
+
+# --- Footwear, eyewear, watches & jewellery (10)
+neemans.com, Neeman's
+campusshoes.com, Campus Shoes
+mokobara.com, Mokobara
+titan.co.in, Titan
+fastrack.in, Fastrack
+lenskart.com, Lenskart
+giva.co, GIVA
+caratlane.com, CaratLane
+tanishq.co.in, Tanishq
+bluestone.com, BlueStone
+
+# --- Electronics & appliances (10)
+boat-lifestyle.com, boAt
+gonoise.com, Noise
+fireboltt.com, Fire-Boltt
+atomberg.com, Atomberg
+wonderchef.com, Wonderchef
+agarolifestyle.com, AGARO
+zebronics.com, Zebronics
+portronics.com, Portronics
+croma.com, Croma
+vijaysales.com, Vijay Sales
+
+# --- Home, furniture & kitchen (10)
+pepperfry.com, Pepperfry
+urbanladder.com, Urban Ladder
+wakefit.co, Wakefit
+sleepycat.in, SleepyCat
+thesleepcompany.in, The Sleep Company
+duroflexworld.com, Duroflex
+homecentre.in, Home Centre
+nestasia.in, Nestasia
+borosil.com, Borosil
+theindusvalley.in, The Indus Valley
+
+# --- Health, wellness & baby (10)
+healthkart.com, HealthKart
+oziva.in, OZiva
+kapiva.in, Kapiva
+pharmeasy.in, PharmEasy
+1mg.com, Tata 1mg
+netmeds.com, Netmeds
+firstcry.com, FirstCry
+beardo.in, Beardo
+superbottoms.com, SuperBottoms
+themomsco.com, The Moms Co
+
+# --- Marketplaces & large retailers (10)
+flipkart.com, Flipkart
+amazon.in, Amazon India
+myntra.com, Myntra
+ajio.com, AJIO
+meesho.com, Meesho
+tatacliq.com, Tata CLiQ
+snapdeal.com, Snapdeal
+jiomart.com, JioMart
+bigbasket.com, BigBasket
+nykaa.com, Nykaa
+
+# --- Newer D2C brands (4)
+damensch.com, DaMENSCH
+zouk.co.in, Zouk
+suta.in, Suta
+vaaree.com, Vaaree
