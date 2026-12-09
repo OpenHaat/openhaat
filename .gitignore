@@ -9,3 +9,4 @@ site/
 report/
 packages/web/public/samples/
 .wrangler/
+out/

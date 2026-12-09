@@ -16,7 +16,7 @@
   "files": ["dist", "schema", "README.md"],
   "sideEffects": false,
   "keywords": ["ucp", "acp", "agentic-commerce", "india", "mcp", "schema.org", "gst", "hsn", "fssai", "catalog"],
-  "repository": { "type": "git", "url": "https://github.com/openhaat/openhaat", "directory": "packages/core" },
+  "repository": { "type": "git", "url": "git+https://github.com/OpenHaat/openhaat.git", "directory": "packages/core" },
   "scripts": {
     "build": "node scripts/copy-schema.mjs && tsup src/index.ts --format esm --dts --clean",
     "test": "node scripts/copy-schema.mjs && vitest run",

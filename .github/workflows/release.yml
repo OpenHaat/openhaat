@@ -1,4 +1,8 @@
 name: Release
+# Publishes @openhaat/core, @openhaat/mcp and openhaat to npm when a v* tag is pushed.
+# Uses npm Trusted Publishing (OIDC): no npm token is stored in GitHub.
+# One-time setup per package on npmjs.com: Settings → Trusted publishing → GitHub Actions,
+# organization "OpenHaat", repository "openhaat", workflow "release.yml".
 on:
   push:
     tags: ["v*"]
@@ -16,9 +20,16 @@ jobs:
           node-version: 22
           cache: pnpm
           registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@11
       - run: pnpm install --frozen-lockfile
       - run: pnpm build && pnpm test
-      - run: pnpm -r --filter "./packages/{core,cli,mcp}" publish --access public --no-git-checks
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: "true"
+      # pnpm pack rewrites workspace:* dependencies to real versions; npm publish handles OIDC and provenance.
+      - name: Pack
+        run: |
+          mkdir -p out
+          for p in core mcp cli; do (cd packages/$p && pnpm pack --pack-destination ../../out); done
+      - name: Publish
+        run: |
+          for f in out/openhaat-core-*.tgz out/openhaat-mcp-*.tgz out/openhaat-[0-9]*.tgz; do
+            npm publish "$f" --access public --provenance
+          done

@@ -9,7 +9,7 @@
   },
   "files": ["dist", "README.md"],
   "keywords": ["ucp", "acp", "agentic-commerce", "india", "catalog", "cli", "schema.org", "llms.txt"],
-  "repository": { "type": "git", "url": "https://github.com/openhaat/openhaat", "directory": "packages/cli" },
+  "repository": { "type": "git", "url": "git+https://github.com/OpenHaat/openhaat.git", "directory": "packages/cli" },
   "scripts": {
     "build": "tsup src/cli.ts --format esm --clean",
     "test": "vitest run",
