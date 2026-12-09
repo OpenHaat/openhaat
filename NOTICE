@@ -1,0 +1,9 @@
+OpenHaat
+Copyright 2026 Fajfield
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Test fixtures in packages/core/test/fixtures/schemas include JSON Schemas from:
+  - Universal Commerce Protocol (https://github.com/Universal-Commerce-Protocol/ucp), Apache License 2.0
+  - Agentic Commerce Protocol (https://github.com/agentic-commerce-protocol/agentic-commerce-protocol), Apache License 2.0
+Their licenses are included next to the schemas.

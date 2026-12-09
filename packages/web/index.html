@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenHaat · Is your store ready for AI shopping agents?</title>
+  <meta name="description" content="Free Agent Readiness Score for Indian stores and catalogs. Make your products readable by ChatGPT, Gemini and other AI shopping agents with UCP, ACP and schema.org. Open source.">
+  <meta property="og:title" content="OpenHaat · Agent Readiness Score">
+  <meta property="og:description" content="Check if AI shopping agents can find and understand your products. Free and open source, built for India.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23c2410c'/><path d='M7 22V12l9-5 9 5v10' fill='none' stroke='white' stroke-width='2.5' stroke-linejoin='round'/><path d='M12 22v-6h8v6' fill='none' stroke='white' stroke-width='2.5'/></svg>">
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><span class="logo" aria-hidden="true"></span>OpenHaat</a>
+    <nav>
+      <a href="#check">Check</a>
+      <a href="#developers">Developers</a>
+      <a href="https://github.com/openhaat/openhaat">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">Free · Open source · Built for India</p>
+      <p class="hint" style="margin:0 0 12px">A <em>haat</em> is India's traditional open market. OpenHaat is an open one for AI agents.</p>
+      <h1>Can AI shopping agents find your products?</h1>
+      <p class="lede">Shoppers now ask ChatGPT, Gemini and other assistants what to buy. Agents read structured data, not pretty pages. OpenHaat scores your store or catalog and turns it into the formats agents use: <strong>UCP</strong>, <strong>ACP</strong> and <strong>schema.org</strong>, with Indian essentials like MRP, HSN, FSSAI and pincode delivery.</p>
+    </section>
+
+    <section id="check" class="panel">
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="url">Check a website</button>
+        <button role="tab" aria-selected="false" data-tab="file">Check a catalog file</button>
+      </div>
+
+      <div class="tab" data-panel="url">
+        <form id="url-form" class="row">
+          <input id="url-input" type="text" inputmode="url" placeholder="yourstore.in" aria-label="Store URL" required>
+          <button type="submit" class="primary">Check store</button>
+        </form>
+        <p class="hint">We look at your homepage, one product page, robots.txt, sitemap, llms.txt and UCP/ACP discovery files. Public pages only.</p>
+      </div>
+
+      <div class="tab" data-panel="file" hidden>
+        <label class="drop" id="drop">
+          <input id="file-input" type="file" accept=".xlsx,.csv,.tsv,.txt,.json" hidden>
+          <strong>Drop your product sheet here</strong>
+          <span>Excel (.xlsx) or CSV · Meesho, Flipkart, Amazon, Tally or your own format</span>
+        </label>
+        <p class="hint">Your file never leaves your browser. No sign-up. <a href="#" id="template-link">Download the template</a> · <a href="#" id="sample-link">Try a sample catalog</a></p>
+      </div>
+
+      <div id="result" class="result" hidden></div>
+    </section>
+
+    <section class="how">
+      <h2>What agents need, and what OpenHaat gives you</h2>
+      <div class="cards">
+        <div class="card"><h3>Clean product data</h3><p>Name, price, MRP, GTIN barcode, images, stock. Agents skip products with missing or contradictory data.</p></div>
+        <div class="card"><h3>India essentials</h3><p>MRP, HSN, GST, net quantity, country of origin, FSSAI and veg/non-veg marks, pincode delivery, COD, returns. Defined once in the open <a href="https://github.com/openhaat/openhaat/tree/main/spec/india-extension/v0.1">India extension</a>.</p></div>
+        <div class="card"><h3>Agent formats</h3><p>A UCP catalog (Google, Shopify and partners), an ACP feed (OpenAI, Stripe), schema.org pages and llms.txt, from one sheet.</p></div>
+        <div class="card"><h3>A live UCP endpoint</h3><p>No website? Host the generated folder for free and point agents at OpenHaat's UCP catalog endpoint.</p></div>
+      </div>
+    </section>
+
+    <section id="developers" class="dev">
+      <h2>For developers and agencies</h2>
+      <div class="code-grid">
+        <div>
+          <h3>CLI</h3>
+<pre><code>npx openhaat init
+npx openhaat score catalog.xlsx
+npx openhaat convert catalog.xlsx \
+  --store-name "Your Store" \
+  --base-url https://yourstore.github.io \
+  --out site
+npx openhaat check yourstore.in</code></pre>
+        </div>
+        <div>
+          <h3>MCP (Claude, Cursor, ChatGPT)</h3>
+<pre><code id="mcp-config">{
+  "mcpServers": {
+    "openhaat": {
+      "command": "npx",
+      "args": ["-y", "@openhaat/mcp"]
+    }
+  }
+}</code></pre>
+          <p class="hint">Hosted: <code id="mcp-url">/mcp</code> (Streamable HTTP). UCP catalog for any feed: <code>/ucp/mcp?feed=&lt;url&gt;</code>. Live demo store: <a href="/demo/">/demo</a>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>OpenHaat is free and open source (Apache-2.0), built and maintained by <a href="https://fajfield.com">Fajfield</a>. Checks are data-quality guidance, not legal advice.</p>
+  </footer>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

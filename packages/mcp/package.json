@@ -1,0 +1,32 @@
+{
+  "name": "@openhaat/mcp",
+  "version": "0.1.0",
+  "description": "MCP server for OpenHaat: score and convert catalogs, check stores, and serve any catalog as a UCP catalog (search_catalog, lookup_catalog, get_product).",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "openhaat-mcp": "./dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md"],
+  "keywords": ["mcp", "model-context-protocol", "ucp", "agentic-commerce", "india", "catalog"],
+  "repository": { "type": "git", "url": "https://github.com/openhaat/openhaat", "directory": "packages/mcp" },
+  "scripts": {
+    "build": "tsup src/index.ts src/bin.ts --format esm --dts --clean",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@openhaat/core": "workspace:*",
+    "read-excel-file": "9.3.25",
+    "zod": "4.6.7"
+  }
+}

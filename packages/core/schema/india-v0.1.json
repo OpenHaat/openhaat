@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openhaat.dev/spec/india-extension/v0.1/schema.json",
+  "title": "OpenHaat India Commerce Extension v0.1 (draft)",
+  "description": "India-specific product, compliance and delivery data for agentic commerce. Designed to sit inside UCP `metadata` under the key `dev.openhaat.india`, inside a companion file for ACP feeds, and to map onto schema.org Product markup. All fields are optional; validators report missing recommended fields as warnings.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "spec_version": {
+      "const": "0.1",
+      "description": "Version of this extension the object conforms to."
+    },
+    "mrp": {
+      "$ref": "#/$defs/price",
+      "description": "Maximum Retail Price printed on the pack, inclusive of all taxes. Selling price must not exceed MRP."
+    },
+    "gtin": {
+      "type": "string",
+      "pattern": "^(\\d{8}|\\d{12}|\\d{13}|\\d{14})$",
+      "description": "GS1 barcode number (GTIN-8/12/13/14). Indian GS1 numbers usually start with 890."
+    },
+    "hsn_code": {
+      "type": "string",
+      "pattern": "^\\d{4}(\\d{2}){0,2}$",
+      "description": "HSN code (4, 6 or 8 digits) used for GST classification."
+    },
+    "gst_rate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "GST rate in percent applicable to this item, as declared by the seller."
+    },
+    "country_of_origin": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "ISO 3166-1 alpha-2 code of the country of origin (e.g. IN)."
+    },
+    "net_quantity": {
+      "$ref": "#/$defs/quantity",
+      "description": "Net quantity declared on the pack (Legal Metrology)."
+    },
+    "unit_sale_price": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["price", "per"],
+      "properties": {
+        "price": { "$ref": "#/$defs/price" },
+        "per": { "$ref": "#/$defs/quantity" }
+      },
+      "description": "Price per standard unit, e.g. per 1 kg or per 1 l."
+    },
+    "manufacturer": { "$ref": "#/$defs/party" },
+    "packer": { "$ref": "#/$defs/party" },
+    "importer": { "$ref": "#/$defs/party" },
+    "marketed_by": { "$ref": "#/$defs/party" },
+    "consumer_care": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "url": { "type": "string", "format": "uri" }
+      },
+      "description": "Consumer care contact printed on the pack or listing. Business contact only, never a private person's details."
+    },
+    "food": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fssai_license": {
+          "type": "string",
+          "pattern": "^\\d{14}$",
+          "description": "14-digit FSSAI licence or registration number."
+        },
+        "veg_status": {
+          "type": "string",
+          "enum": ["veg", "non_veg"],
+          "description": "FSSAI vegetarian (green) or non-vegetarian (brown) mark."
+        },
+        "shelf_life": {
+          "type": "string",
+          "description": "Shelf life as declared, e.g. '6 months from manufacture'."
+        }
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "all_india": {
+          "type": "boolean",
+          "description": "True if the seller delivers to all serviceable Indian pincodes."
+        },
+        "serviceable_pincodes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[1-9]\\d{5}(-[1-9]\\d{5})?$"
+          },
+          "description": "Pincodes or inclusive pincode ranges (e.g. 560001-560099) the seller delivers to."
+        },
+        "ships_from_pincode": {
+          "type": "string",
+          "pattern": "^[1-9]\\d{5}$"
+        },
+        "dispatch_days": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Business days to dispatch after order."
+        },
+        "cod_available": {
+          "type": "boolean",
+          "description": "Cash on delivery available."
+        }
+      }
+    },
+    "returns": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["return", "replacement", "none"]
+        },
+        "window_days": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "policy_url": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "seller": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "gstin": {
+          "type": "string",
+          "pattern": "^\\d{2}[A-Z]{5}\\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$",
+          "description": "Seller's GSTIN as printed on invoices."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "price": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["amount", "currency"],
+      "properties": {
+        "amount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Amount in minor units (paise for INR), matching UCP and ACP."
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "quantity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number", "exclusiveMinimum": 0 },
+        "unit": {
+          "type": "string",
+          "enum": ["mg", "g", "kg", "ml", "l", "mm", "cm", "m", "sq_m", "pc", "pair", "set", "dozen"]
+        }
+      }
+    },
+    "party": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string" },
+        "address": { "type": "string" }
+      },
+      "description": "A business named on the pack (manufacturer, packer, importer, marketer)."
+    }
+  }
+}

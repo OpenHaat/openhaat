@@ -1,0 +1,33 @@
+{
+  "name": "@openhaat/core",
+  "version": "0.1.0",
+  "description": "Turn Indian product catalogs into agent-ready UCP, ACP and schema.org data, with India-specific validation and a readiness score.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./schema/india-v0.1.json": "./schema/india-v0.1.json"
+  },
+  "files": ["dist", "schema", "README.md"],
+  "sideEffects": false,
+  "keywords": ["ucp", "acp", "agentic-commerce", "india", "mcp", "schema.org", "gst", "hsn", "fssai", "catalog"],
+  "repository": { "type": "git", "url": "https://github.com/openhaat/openhaat", "directory": "packages/core" },
+  "scripts": {
+    "build": "node scripts/copy-schema.mjs && tsup src/index.ts --format esm --dts --clean",
+    "test": "node scripts/copy-schema.mjs && vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "papaparse": "5.7.1"
+  },
+  "devDependencies": {
+    "@types/papaparse": "5.5.2",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1"
+  }
+}

@@ -1,0 +1,5 @@
+Product ID,Item Name,MRP (Rs.),Selling Price (₹),EAN/UPC,HSN,GST Rate (%),Net Wt,Country,Main Image URL,Other Image URL 1,Inventory,Product Description
+MS-001,Herbal Hair Oil 200ml,₹ 299,249,8.90123E+12,3305,18%,200ml,Made in India,https://placehold.co/600x600/png?text=Hair+Oil,,15,Ayurvedic hair oil with bhringraj and amla.
+MS-002,Neem Face Wash,199,229,,33049910,18,100 ml,india,,,0,
+MS-003,Sandalwood Soap (Pack of 3),Rs. 180/-,150,1234567890128,3401,18%,3 x 75g,IN,https://placehold.co/600x600/png?text=Soap,https://placehold.co/600x600/png?text=Soap+2,40,Pure sandalwood oil soap. Gentle on skin.
+MS-004,Rose Water Toner,120,99,200111100005,330499,15%,,,,,5,Steam distilled rose water.

@@ -1,0 +1,15 @@
+# OpenHaat
+
+> Free, open-source tools that make Indian merchants readable by AI shopping agents. OpenHaat scores stores and catalogs, and converts Excel/CSV product sheets into UCP products, ACP feeds, schema.org JSON-LD and llms.txt, with India-specific fields (MRP, HSN, GST, FSSAI, net quantity, country of origin, pincode delivery, COD, returns).
+
+## For AI assistants
+
+- [MCP server (Streamable HTTP)](/mcp): tools score_catalog, convert_catalog, check_store_url, get_catalog_template
+- [UCP catalog endpoint](/ucp/mcp?feed=URL): search_catalog, lookup_catalog, get_product over any OpenHaat/UCP feed
+- [Store check API](/api/check?url=example.com): JSON readiness report for a store URL
+- [Demo store](/demo/): sample Indian grocery store with a UCP profile at /demo/.well-known/ucp
+
+## Docs
+
+- [Source code and docs](https://github.com/openhaat/openhaat)
+- [India extension spec v0.1](https://github.com/openhaat/openhaat/tree/main/spec/india-extension/v0.1)

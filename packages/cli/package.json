@@ -1,0 +1,24 @@
+{
+  "name": "openhaat",
+  "version": "0.1.0",
+  "description": "Make your product catalog readable by AI shopping agents. Converts Excel/CSV catalogs into UCP, ACP and schema.org data with India-specific checks.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "openhaat": "./dist/cli.js"
+  },
+  "files": ["dist", "README.md"],
+  "keywords": ["ucp", "acp", "agentic-commerce", "india", "catalog", "cli", "schema.org", "llms.txt"],
+  "repository": { "type": "git", "url": "https://github.com/openhaat/openhaat", "directory": "packages/cli" },
+  "scripts": {
+    "build": "tsup src/cli.ts --format esm --clean",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p .",
+    "demo": "node dist/cli.js convert ../../examples/grocery.csv --store-name \"Desi Kitchen (demo)\" --out ../../out/demo-site"
+  },
+  "dependencies": {
+    "@openhaat/core": "workspace:*",
+    "commander": "15.1.0",
+    "read-excel-file": "9.3.25"
+  }
+}
