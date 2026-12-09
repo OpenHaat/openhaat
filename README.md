@@ -22,6 +22,10 @@ Everything is validated against the official ACP (`2026-04-17`) and UCP (`2026-0
 
 > An open project by [Fajfield](https://fajfield.com). Apache-2.0.
 
+**New: [State of Agent Readiness in India](https://openhaat.dev/report/)**, a check of 100 Indian
+online stores. Shopify stores average 92/100 for AI agents, other platforms 53. Only 20% include barcodes.
+Full results and raw data are open.
+
 ## Try it in 30 seconds
 
 ```bash
@@ -78,9 +82,21 @@ It implements the UCP Catalog MCP binding: `search_catalog` (text, category, pri
 `context.postal_code` delivery filtering), `lookup_catalog` (product ID, variant ID, SKU or GTIN) and
 `get_product`. Try the demo store at `/demo/` on any OpenHaat server.
 
-## MCP for AI assistants
+## Use it with AI assistants (MCP)
 
-Local (reads and writes files on your machine):
+OpenHaat is an MCP server, so Claude, ChatGPT, Cursor and other assistants can run its tools for you.
+Try asking: *"Use OpenHaat to check mamaearth.in"* or *"Score my catalog and tell me what to fix."*
+
+**Hosted (no install):** add a custom connector with this URL.
+
+```
+https://openhaat.dev/mcp
+```
+
+In Claude: Settings → Connectors → Add custom connector. Other clients: add it as a remote MCP server
+(Streamable HTTP).
+
+**Local** (can read and write catalog files on your machine):
 
 ```json
 {
@@ -92,8 +108,12 @@ Local (reads and writes files on your machine):
 
 Add `"--catalog", "products.xlsx"` to the args to also serve that catalog through the UCP tools.
 
-Hosted: `https://<openhaat-server>/mcp` (Streamable HTTP). Tools: `score_catalog`, `convert_catalog`,
-`check_store_url`, `get_catalog_template`.
+| Tool | What it does |
+|---|---|
+| `check_store_url` | Scores a live store: product markup, barcodes, UCP profile, robots.txt, llms.txt, sitemap |
+| `score_catalog` | Finds missing or invalid fields in a CSV/Excel catalog, with fixes |
+| `convert_catalog` | Converts a catalog to UCP products, an ACP feed and schema.org JSON-LD |
+| `get_catalog_template` | Returns a starter catalog sheet with the right columns |
 
 ## Packages
 
@@ -129,7 +149,9 @@ Run the server with Docker: `docker build -t openhaat . && docker run -p 8787:87
 npx openhaat report stores.txt --out report   # one URL per line, optional ", Name"
 ```
 
-Writes `results.csv`, `results.json` and a Markdown summary you can publish.
+Writes `results.csv`, `results.json` and a Markdown summary you can publish. The December 2026 edition,
+with its store list and data, is at [openhaat.dev/report](https://openhaat.dev/report/) and in
+[`packages/web/report-data`](packages/web/report-data).
 
 ## Status
 
