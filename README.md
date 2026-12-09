@@ -102,7 +102,8 @@ Hosted: `https://<openhaat-server>/mcp` (Streamable HTTP). Tools: `score_catalog
 | [`openhaat`](packages/cli) | CLI: `init`, `score`, `validate`, `convert`, `check`, `report` |
 | [`@openhaat/core`](packages/core) | Library: read, validate, score, export (works in Node and browsers) |
 | [`@openhaat/mcp`](packages/mcp) | MCP server (stdio) and tool registrations |
-| [`packages/server`](packages/server) | Hosted server: website, store-check API, `/mcp`, `/ucp/mcp`, demo store |
+| [`packages/worker`](packages/worker) | Cloudflare Worker: website, store-check API, `/mcp`, `/ucp/mcp`, demo store (production) |
+| [`packages/server`](packages/server) | Same features as a Node server + Docker, for self-hosting |
 | [`packages/web`](packages/web) | Agent Readiness Score website |
 | [`spec/india-extension`](spec/india-extension/v0.1) | OpenHaat India Commerce Extension v0.1 (draft) |
 
@@ -114,8 +115,11 @@ Requires Node 20+ and pnpm.
 pnpm install
 pnpm build
 pnpm test
-node packages/server/dist/main.js    # http://localhost:8787
+node packages/server/dist/main.js    # Node server on http://localhost:8787
+cd packages/worker && npx wrangler dev   # Cloudflare Worker on http://localhost:8787
 ```
+
+Deploy to Cloudflare: `cd packages/worker && npx wrangler deploy` (see docs/LAUNCH.md).
 
 Run the server with Docker: `docker build -t openhaat . && docker run -p 8787:8787 -e PUBLIC_URL=http://localhost:8787 openhaat`.
 

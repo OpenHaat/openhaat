@@ -7,7 +7,7 @@
  */
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import type { Fetcher, UcpProduct } from "@openhaat/core";
-import { createOpenHaatServer, loadUcpProducts, registerUcpCatalogTools } from "./index.js";
+import { createOpenHaatServer, loadUcpProducts, nodeFiles, registerUcpCatalogTools } from "./index.js";
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(name);
@@ -31,7 +31,7 @@ if (process.argv.includes("--help") || process.argv.includes("-h")) {
   process.exit(0);
 }
 
-const server = createOpenHaatServer({ allowFiles: true, fetcher });
+const server = createOpenHaatServer({ fetcher, files: nodeFiles });
 const catalogPath = arg("--catalog");
 if (catalogPath) {
   const store = { name: arg("--store-name") ?? "My Store" };

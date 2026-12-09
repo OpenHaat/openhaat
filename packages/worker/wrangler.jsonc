@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "openhaat",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Website (built by packages/web) served as static assets. The Worker runs first only for these paths.
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/mcp", "/mcp/*", "/ucp/*", "/demo", "/demo/*"]
+  },
+  // Attach the domain automatically on deploy (the domain must be in the same Cloudflare account).
+  "routes": [{ "pattern": "openhaat.dev", "custom_domain": true }],
+  "vars": {
+    "PUBLIC_URL": "https://openhaat.dev"
+  },
+  // Lets the Worker import the demo catalog CSV as text.
+  "rules": [{ "type": "Text", "globs": ["**/*.csv"], "fallthrough": true }],
+  "observability": { "enabled": true }
+}

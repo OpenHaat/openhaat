@@ -161,7 +161,7 @@ export function createApp(opts: AppOptions) {
 
       if (path === "/mcp") {
         if (req.method === "POST" && limited(req, "mcp")) return sendJson(res, 429, { jsonrpc: "2.0", error: { code: -32000, message: "Rate limited" }, id: null }, CORS);
-        return handleMcp(req, res, () => createOpenHaatServer({ allowFiles: false, fetcher: opts.checkFetcher }));
+        return handleMcp(req, res, () => createOpenHaatServer({ fetcher: opts.checkFetcher }));
       }
 
       if (path === "/ucp/mcp") {

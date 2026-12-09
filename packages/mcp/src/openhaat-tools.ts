@@ -1,17 +1,22 @@
 /** OpenHaat tools for AI assistants: score and convert catalogs, check stores, get the template. */
-import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   buildSite, checkStoreUrl, readCsv, scoreCatalog, templateCsv, TEMPLATE_COLUMNS, toAcpProducts, toUcpProducts,
   type Catalog, type Fetcher,
 } from "@openhaat/core";
 import { z } from "zod";
-import { loadCatalogFile } from "./load.js";
+
+export interface FileAccess {
+  loadCatalog(path: string): Promise<Catalog>;
+  writeSite(dir: string, files: Map<string, string>): Promise<string>;
+}
 
 export interface OpenHaatToolOptions {
-  /** Allow reading and writing local files (stdio use on the user's own machine). Never enable on a public server. */
-  allowFiles: boolean;
+  /**
+   * Local file access (stdio use on the user's own machine). Leave undefined on a public server.
+   * Injected so this module has no Node-only imports and also runs on Cloudflare Workers.
+   */
+  files?: FileAccess;
   fetcher: Fetcher;
   /** Max CSV size accepted inline, in characters. */
   maxCsvChars?: number;
@@ -23,15 +28,17 @@ const text = (data: unknown) => ({
 const errorText = (msg: string) => ({ content: [{ type: "text" as const, text: msg }], isError: true });
 
 export function registerOpenHaatTools(server: McpServer, opts: OpenHaatToolOptions) {
+  const files = opts.files;
+  const allowFiles = !!files;
   const max = opts.maxCsvChars ?? 2_000_000;
   const source = {
     csv: z.string().optional().describe("Catalog as CSV text (first row = column names)."),
-    ...(opts.allowFiles ? { path: z.string().optional().describe("Path to a local .xlsx, .csv or .json catalog file.") } : {}),
+    ...(allowFiles ? { path: z.string().optional().describe("Path to a local .xlsx, .csv or .json catalog file.") } : {}),
   };
   async function load(args: { csv?: string; path?: string }): Promise<Catalog | string> {
     if (args.csv) return args.csv.length > max ? `CSV is larger than ${max} characters.` : readCsv(args.csv);
-    if (opts.allowFiles && args.path) return loadCatalogFile(resolve(args.path));
-    return opts.allowFiles ? "Provide `csv` text or a local file `path`." : "Provide the catalog as `csv` text.";
+    if (files && args.path) return files.loadCatalog(args.path);
+    return allowFiles ? "Provide `csv` text or a local file `path`." : "Provide the catalog as `csv` text.";
   }
 
   server.registerTool(
@@ -62,7 +69,7 @@ export function registerOpenHaatTools(server: McpServer, opts: OpenHaatToolOptio
     "convert_catalog",
     {
       title: "Convert catalog to agent-ready formats",
-      description: opts.allowFiles
+      description: allowFiles
         ? "Converts a catalog into UCP products, an ACP product feed and India details. With `out_dir`, writes a complete static site (product pages with schema.org JSON-LD, feeds, llms.txt, sitemap)."
         : "Converts a catalog into UCP products and an ACP product feed with India details (MRP, HSN, FSSAI, net quantity, delivery pincodes).",
       inputSchema: {
@@ -70,23 +77,19 @@ export function registerOpenHaatTools(server: McpServer, opts: OpenHaatToolOptio
         store_name: z.string().describe("Store name."),
         base_url: z.string().url().optional().describe("Public URL where product pages will be hosted."),
         format: z.enum(["ucp", "acp", "both"]).default("both"),
-        ...(opts.allowFiles ? { out_dir: z.string().optional().describe("Write a static site to this folder.") } : {}),
+        ...(allowFiles ? { out_dir: z.string().optional().describe("Write a static site to this folder.") } : {}),
       },
-      annotations: { readOnlyHint: !opts.allowFiles, openWorldHint: false },
+      annotations: { readOnlyHint: !allowFiles, openWorldHint: false },
     },
     async (args: any) => {
       const cat = await load(args).catch((e: Error) => e.message);
       if (typeof cat === "string") return errorText(cat);
       const store = { name: args.store_name };
       const base = args.base_url?.replace(/\/+$/, "");
-      if (opts.allowFiles && args.out_dir) {
-        const files = buildSite(cat, { store, baseUrl: base });
-        const out = resolve(args.out_dir);
-        for (const [p, content] of files) {
-          await mkdir(dirname(join(out, p)), { recursive: true });
-          await writeFile(join(out, p), content);
-        }
-        return text(`Wrote ${files.size} files to ${out}. Host the folder on any static host. Score: ${scoreCatalog(cat, store).score}/100.`);
+      if (files && args.out_dir) {
+        const site = buildSite(cat, { store, baseUrl: base });
+        const out = await files.writeSite(args.out_dir, site);
+        return text(`Wrote ${site.size} files to ${out}. Host the folder on any static host. Score: ${scoreCatalog(cat, store).score}/100.`);
       }
       const productUrl = base ? (i: { id: string }) => `${base}/p/${encodeURIComponent(i.id.toLowerCase())}.html` : undefined;
       const out: Record<string, unknown> = {};

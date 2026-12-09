@@ -55,7 +55,7 @@ describe("OpenHaat tools MCP server", () => {
   const fetcher = async (url: string) => ({ status: 404, url, text: "" });
 
   it("does not expose file paths on a public server", async () => {
-    const client = await connect(createOpenHaatServer({ allowFiles: false, fetcher }));
+    const client = await connect(createOpenHaatServer({ fetcher }));
     const tools = (await client.listTools()).tools;
     expect(tools.map((t) => t.name).sort()).toEqual(["check_store_url", "convert_catalog", "get_catalog_template", "score_catalog"]);
     const score = tools.find((t) => t.name === "score_catalog")!;
@@ -63,7 +63,7 @@ describe("OpenHaat tools MCP server", () => {
   });
 
   it("scores and converts CSV", async () => {
-    const client = await connect(createOpenHaatServer({ allowFiles: false, fetcher }));
+    const client = await connect(createOpenHaatServer({ fetcher }));
     const s = parse(await client.callTool({ name: "score_catalog", arguments: { csv: grocery } }));
     expect(s.score).toBeGreaterThanOrEqual(85);
     const c = parse(await client.callTool({ name: "convert_catalog", arguments: { csv: grocery, store_name: "Desi Kitchen", format: "ucp" } }));
@@ -72,7 +72,7 @@ describe("OpenHaat tools MCP server", () => {
   });
 
   it("returns a tool error for missing input", async () => {
-    const client = await connect(createOpenHaatServer({ allowFiles: false, fetcher }));
+    const client = await connect(createOpenHaatServer({ fetcher }));
     const r: any = await client.callTool({ name: "score_catalog", arguments: {} });
     expect(r.isError).toBe(true);
   });

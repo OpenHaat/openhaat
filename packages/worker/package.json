@@ -1,0 +1,24 @@
+{
+  "name": "@openhaat/worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OpenHaat on Cloudflare Workers: website, store-check API, MCP tools, UCP catalog endpoint and demo store.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check:bundle": "wrangler deploy --dry-run --outdir .wrangler/bundle",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "echo \"(worker is tested with wrangler dev; see README)\""
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@openhaat/core": "workspace:*",
+    "@openhaat/mcp": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261207.1",
+    "wrangler": "4.172.1"
+  }
+}
