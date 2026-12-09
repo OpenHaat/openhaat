@@ -55,6 +55,7 @@ const robotsRows = ok
 const assistantBlockers = robotsRows.filter((x) => x.assistants).map((x) => x.r.name);
 const checkedOn = new Date(results[0]?.checkedAt ?? Date.now()).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
 const version = "0.1.4";
+const isoDate = new Date(results[0]?.checkedAt ?? Date.now()).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 
 // Charts (inline SVG, no scripts).
 function platformChart() {
@@ -133,6 +134,38 @@ const html = `<!doctype html>
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://openhaat.dev/report/">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<script type="application/ld+json">${JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Report",
+      "headline": "State of Agent Readiness in India",
+      "url": "https://openhaat.dev/report/",
+      "datePublished": isoDate,
+      "inLanguage": "en-IN",
+      "author": { "@type": "Organization", "name": "OpenHaat", "url": "https://openhaat.dev/" },
+      "publisher": { "@type": "Organization", "name": "Fajfield", "url": "https://fajfield.com" },
+      "about": "How readable Indian online stores are to AI shopping agents (UCP, schema.org Product, GTIN, robots.txt, llms.txt).",
+      "abstract": `Of ${n} Indian online stores checked, the ${shop.length} on Shopify averaged ${Math.round(avg(shop.map((r) => r.score)))}/100 and the ${other.length} on other platforms averaged ${Math.round(avg(other.map((r) => r.score)))}/100. ${share(ok, "ucp")}% publish a UCP profile and ${share(ok, "gtin")}% include a valid GTIN barcode.`,
+    },
+    {
+      "@type": "Dataset",
+      "name": `Agent readiness of 100 Indian online stores (${checkedOn})`,
+      "description": `Results of an automated check of 100 Indian online stores for AI shopping agent readiness: schema.org Product markup, GTIN barcodes, UCP profile, robots.txt access for AI agents, llms.txt and sitemap. ${n} stores were reachable.`,
+      "url": "https://openhaat.dev/report/",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "creator": { "@type": "Organization", "name": "OpenHaat", "url": "https://openhaat.dev/" },
+      "dateCreated": isoDate,
+      "spatialCoverage": "India",
+      "isAccessibleForFree": true,
+      "distribution": [
+        { "@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://openhaat.dev/report/results.json" },
+        { "@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": "https://openhaat.dev/report/results.csv" },
+      ],
+    },
+  ],
+}).replace(/</g, "\\u003c")}</script>
 <style>
 :root{--ink:#1c1917;--muted:#6b6560;--line:#e7e2dc;--paper:#fffdf9;--bg:#f7f3ee;--accent:#c2410c;--good:#15803d;--warn:#b45309;--bad:#b91c1c;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
 *{box-sizing:border-box}body{margin:0}a{color:var(--accent)}

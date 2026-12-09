@@ -172,7 +172,7 @@ export default {
         if (body === undefined) return new Response("Not found", { status: 404 });
         const ext = rel === ".well-known/ucp" ? "json" : rel.split(".").pop() ?? "txt";
         const extra = rel.startsWith("feeds/") || rel.startsWith(".well-known/") ? CORS : {};
-        return new Response(body, { headers: { "content-type": MIME[ext] ?? "text/plain; charset=utf-8", ...extra } });
+        return new Response(body, { headers: { "content-type": MIME[ext] ?? "text/plain; charset=utf-8", "x-robots-tag": "noindex", ...extra } });
       }
 
       return env.ASSETS.fetch(req);
