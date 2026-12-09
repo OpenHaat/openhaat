@@ -20,7 +20,7 @@ jobs:
           node-version: 22
           cache: pnpm
           registry-url: https://registry.npmjs.org
-      - run: npm install -g npm@latest
+      - run: npm install -g npm@11
       - run: pnpm install --frozen-lockfile
       - run: pnpm build && pnpm test
       # pnpm pack rewrites workspace:* dependencies to real versions; npm publish handles OIDC and provenance.
@@ -30,6 +30,10 @@ jobs:
           for p in core mcp cli; do (cd packages/$p && pnpm pack --pack-destination ../../out); done
       - name: Publish
         run: |
-          for f in out/openhaat-core-*.tgz out/openhaat-mcp-*.tgz out/openhaat-[0-9]*.tgz; do
+          # "./" matters: npm 11 reads "out/x.tgz" as a GitHub repo shorthand (EALLOWGIT).
+          # Already-published versions are skipped so a re-run can finish the rest.
+          for f in ./out/openhaat-core-*.tgz ./out/openhaat-mcp-*.tgz ./out/openhaat-[0-9]*.tgz; do
+            name=$(tar -xOzf "$f" package/package.json | node -p "const p=JSON.parse(require('fs').readFileSync(0));p.name+'@'+p.version")
+            if npm view "$name" version >/dev/null 2>&1; then echo "skip $name (already on npm)"; continue; fi
             npm publish "$f" --access public --provenance
           done
