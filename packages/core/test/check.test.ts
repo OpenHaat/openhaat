@@ -139,3 +139,24 @@ describe("store checker: second report run regressions", () => {
     expect(g.detail).toContain("not a valid barcode");
   });
 });
+
+describe("JSON-LD tolerance (third report run: Snitch, Fire-Boltt)", () => {
+  it("reads unquoted type attributes from minified HTML", async () => {
+    const { extractJsonLd } = await import("../src/check.js");
+    const html = `<script type=application/ld+json>{"@type":"Product","name":"Tee"}</script>`;
+    expect(extractJsonLd(html)).toHaveLength(1);
+  });
+  it("repairs raw newlines, bad escapes and trailing commas inside JSON-LD", async () => {
+    const { extractJsonLd } = await import("../src/check.js");
+    const html = `<script type="application/ld+json">{"@type":"Product","name":"Oversized Tee","description":"Soft cotton.\nMachine wash\tcold. Men\\'s fit","offers":{"@type":"Offer","price":"999","priceCurrency":"INR",},}</script>`;
+    const nodes = extractJsonLd(html) as any[];
+    expect(nodes[0].name).toBe("Oversized Tee");
+    expect(nodes[0].offers.price).toBe("999");
+  });
+  it("accepts full schema.org IRIs and lowercase types", async () => {
+    const html = `<html><head><link rel="canonical" href="https://shop.test/products/a"></head><script type="application/ld+json">{"@type":"http://schema.org/Product","name":"A","offers":{"@type":"Offer","price":"10","priceCurrency":"INR"}}</script></html>`;
+    const fetcher: Fetcher = async (url) => ({ ok: true, status: 200, url, text: url.includes("robots") || url.includes("llms") || url.includes("sitemap") || url.includes("well-known") ? "" : html });
+    const res = await checkStoreUrl("https://shop.test/products/a", fetcher);
+    expect(res.checks.find((c) => c.key === "product_data")?.status).toBe("pass");
+  });
+});

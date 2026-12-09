@@ -36,28 +36,69 @@ export interface StoreCheckResult {
 
 const AI_AGENTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-User", "Claude-SearchBot", "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot-Extended", "Amazonbot", "Meta-ExternalAgent"];
 
+/**
+ * Real-world JSON-LD is often slightly broken (raw newlines or tabs inside strings, trailing commas,
+ * HTML comments) and minified HTML drops attribute quotes. Browsers and search engines tolerate this,
+ * so the checker does too.
+ */
+export function lenientJsonParse(text: string): unknown {
+  const t = text.trim().replace(/^<!--/, "").replace(/-->$/, "").replace(/^\s*\/\/\s*<!\[CDATA\[|\/\/\s*\]\]>\s*$/g, "").trim();
+  try {
+    return JSON.parse(t);
+  } catch {
+    /* fall through to repair */
+  }
+  let out = "";
+  let inStr = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (inStr) {
+      if (c === "\\") {
+        const n = t[i + 1];
+        // keep valid escapes; turn invalid ones (e.g. \') into the plain character
+        if (n !== undefined && `"\\/bfnrtu`.includes(n)) { out += c + n; i++; }
+        else if (n !== undefined) { out += n === '"' ? '\\"' : n; i++; }
+        continue;
+      }
+      if (c === '"') { inStr = false; out += c; continue; }
+      const code = c.charCodeAt(0);
+      if (code < 0x20) { out += c === "\n" ? "\\n" : c === "\r" ? "\\r" : c === "\t" ? "\\t" : " "; continue; }
+      out += c;
+    } else {
+      if (c === '"') inStr = true;
+      out += c;
+    }
+  }
+  out = out.replace(/,\s*([}\]])/g, "$1");
+  return JSON.parse(out);
+}
+
 export function extractJsonLd(html: string): unknown[] {
   const out: unknown[] = [];
-  const re = /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  const re = /<script\b[^>]*\btype\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi;
   let m: RegExpExecArray | null;
   while ((m = re.exec(html))) {
     try {
-      const data = JSON.parse(m[1].trim().replace(/^<!--|-->$/g, ""));
+      const data = lenientJsonParse(m[1]);
       const stack = Array.isArray(data) ? data : [data];
       for (const d of stack) {
         if (d && typeof d === "object" && Array.isArray((d as any)["@graph"])) out.push(...(d as any)["@graph"]);
         else out.push(d);
       }
     } catch {
-      /* ignore broken JSON-LD */
+      /* ignore JSON-LD that cannot be repaired */
     }
   }
   return out;
 }
 
+const normType = (v: unknown) =>
+  typeof v === "string" ? v.replace(/^https?:\/\/schema\.org\//i, "").replace(/^schema:/i, "").trim().toLowerCase() : "";
+
 const isType = (node: any, t: string) => {
   const ty = node?.["@type"];
-  return Array.isArray(ty) ? ty.includes(t) : ty === t;
+  const want = t.toLowerCase();
+  return Array.isArray(ty) ? ty.some((x) => normType(x) === want) : normType(ty) === want;
 };
 
 function findProducts(nodes: unknown[]): any[] {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3 — 2026-12-10
+
+- Store checker reads JSON-LD the way browsers and search engines do: unquoted `type=application/ld+json` in minified HTML, raw newlines or tabs inside strings, invalid escapes and trailing commas are now tolerated.
+- `@type` matching accepts full schema.org IRIs (`http://schema.org/Product`) and any letter case.
+- Found while spot-checking the State of Agent Readiness in India report (Snitch, Fire-Boltt).
+
 ## 0.1.2 (December 2026)
 
 - Store checker tries up to six candidate product pages across homepage links, Shopify `products.json` and product sitemaps (in that order) before reporting missing Product markup. Fixes stores whose homepage links point to category pages.

@@ -10,7 +10,7 @@ import {
 import { loadCatalog } from "./load.js";
 import { nodeFetcher } from "./fetcher.js";
 
-const VERSION = "0.1.2";
+const VERSION = "0.1.3";
 const tty = process.stdout.isTTY && !process.env.NO_COLOR;
 const c = (code: string) => (s: string | number) => (tty ? `\x1b[${code}m${s}\x1b[0m` : String(s));
 const bold = c("1"), dim = c("2"), red = c("31"), green = c("32"), yellow = c("33"), cyan = c("36");
