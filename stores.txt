@@ -40,7 +40,7 @@ pintola.in, Pintola
 # --- Fashion & apparel (15)
 thesouledstore.com, The Souled Store
 bewakoof.com, Bewakoof
-snitch.co.in, Snitch
+snitch.com, Snitch
 fabindia.com, Fabindia
 biba.in, BIBA
 libas.in, Libas

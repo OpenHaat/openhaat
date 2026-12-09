@@ -160,3 +160,44 @@ describe("JSON-LD tolerance (third report run: Snitch, Fire-Boltt)", () => {
     expect(res.checks.find((c) => c.key === "product_data")?.status).toBe("pass");
   });
 });
+
+describe("store checker: discontinued products (Fire-Boltt)", () => {
+  it("skips a homepage product link that redirects back to the homepage", async () => {
+    const home = `<html><a href="/products/old-watch">Old</a><a href="/products/new-watch">New</a><script src="https://cdn.shopify.com/x.js"></script></html>`;
+    const product = `<script type="application/ld+json">{"@type":"Product","name":"New Watch","offers":{"@type":"Offer","price":"1999","priceCurrency":"INR"}}</script>`;
+    const fetcher: Fetcher = async (url) => {
+      if (url.includes("/products/old-watch")) return { status: 200, url: "https://watch.test/", text: home };
+      if (url.includes("/products/new-watch")) return { status: 200, url, text: product };
+      if (url === "https://watch.test/" || url === "https://watch.test") return { status: 200, url: "https://watch.test/", text: home };
+      return { status: 404, url, text: "" };
+    };
+    const res = await checkStoreUrl("https://watch.test", fetcher);
+    const pd = res.checks.find((c) => c.key === "product_data")!;
+    expect(pd.status).toBe("pass");
+    expect(pd.detail).toContain("new-watch");
+  });
+});
+
+describe("store checker: broken JSON-LD is found but flagged (Fire-Boltt)", () => {
+  it("salvages a Product whose JSON has a stray closing brace, and warns", async () => {
+    const page = `<script type="application/ld+json">{ "@context": "http://schema.org/", "@type": "Product", "name": "Brillia", "offers": [{ "@type": "Offer", "price": "2999", "priceCurrency": "INR" }] }, "brand": "X" }</script>`;
+    const fetcher: Fetcher = async (url) => (url.includes("/products/brillia") ? { status: 200, url, text: page } : { status: 404, url, text: "" });
+    const res = await checkStoreUrl("https://watch.test/products/brillia", fetcher);
+    const pd = res.checks.find((c) => c.key === "product_data")!;
+    expect(pd.status).toBe("warn");
+    expect(pd.detail).toContain("syntax error");
+  });
+  it("still passes valid Product JSON-LD", async () => {
+    const page = `<script type="application/ld+json">{"@type":"Product","name":"A","offers":{"@type":"Offer","price":"10","priceCurrency":"INR"}}</script>`;
+    const fetcher: Fetcher = async (url) => (url.includes("/products/a") ? { status: 200, url, text: page } : { status: 404, url, text: "" });
+    const res = await checkStoreUrl("https://watch.test/products/a", fetcher);
+    expect(res.checks.find((c) => c.key === "product_data")!.status).toBe("pass");
+  });
+});
+
+describe("product URL patterns", () => {
+  it("recognises Snitch-style /name/12345/buy URLs", async () => {
+    const { looksLikeProductUrl } = await import("../src/check.js");
+    expect(looksLikeProductUrl(new URL("https://www.snitch.com/men-jeans/baggy-fit-washed-core-lab-jeans-mp-sd1036-01/10419626868898/buy"))).toBe(true);
+  });
+});

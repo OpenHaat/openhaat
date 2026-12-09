@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.4 — 2026-12-10
+
+- Product JSON-LD that is not valid JSON (for example a stray closing brace) is now found and repaired where possible, and reported as a warning: strict agents skip invalid JSON-LD, so the store gets a specific fix instead of "no Product markup".
+- Product links that redirect to the homepage or another site (discontinued products) are skipped, and the checker moves on to the next product.
+- Recognises product URLs ending in `/<id>/buy`.
+- Added `scripts/debug-page.mjs`, which shows the JSON-LD a page serves to the checker and to a browser.
+
 ## 0.1.3 — 2026-12-10
 
 - Store checker reads JSON-LD the way browsers and search engines do: unquoted `type=application/ld+json` in minified HTML, raw newlines or tabs inside strings, invalid escapes and trailing commas are now tolerated.

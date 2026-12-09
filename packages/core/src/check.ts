@@ -36,15 +36,45 @@ export interface StoreCheckResult {
 
 const AI_AGENTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-User", "Claude-SearchBot", "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot-Extended", "Amazonbot", "Meta-ExternalAgent"];
 
+/** JSON-LD objects that only parsed after repair. Strict agents skip these, so the checker warns. */
+const repairedNodes = new WeakSet<object>();
+
+const markAll = (v: unknown) => {
+  if (!v || typeof v !== "object" || repairedNodes.has(v as object)) return;
+  repairedNodes.add(v as object);
+  for (const x of Object.values(v as object)) markAll(x);
+};
+
+/** Returns the first complete JSON value in text (strings respected), or undefined. */
+function firstJsonValue(t: string): string | undefined {
+  const start = t.search(/[{[]/);
+  if (start < 0) return undefined;
+  let depth = 0;
+  let inStr = false;
+  for (let i = start; i < t.length; i++) {
+    const c = t[i];
+    if (inStr) {
+      if (c === "\\") i++;
+      else if (c === '"') inStr = false;
+    } else if (c === '"') inStr = true;
+    else if (c === "{" || c === "[") depth++;
+    else if (c === "}" || c === "]") {
+      depth--;
+      if (depth === 0) return t.slice(start, i + 1);
+    }
+  }
+  return undefined;
+}
+
 /**
- * Real-world JSON-LD is often slightly broken (raw newlines or tabs inside strings, trailing commas,
- * HTML comments) and minified HTML drops attribute quotes. Browsers and search engines tolerate this,
- * so the checker does too.
+ * Real-world JSON-LD is often broken: raw newlines or tabs inside strings, invalid escapes, trailing
+ * commas, a stray closing brace. Minified HTML also drops attribute quotes. The checker repairs what it
+ * can so it can still report what the store publishes, and flags it, because many agents parse strictly.
  */
-export function lenientJsonParse(text: string): unknown {
+export function parseJsonLd(text: string): { value: unknown; repaired: boolean } {
   const t = text.trim().replace(/^<!--/, "").replace(/-->$/, "").replace(/^\s*\/\/\s*<!\[CDATA\[|\/\/\s*\]\]>\s*$/g, "").trim();
   try {
-    return JSON.parse(t);
+    return { value: JSON.parse(t), repaired: false };
   } catch {
     /* fall through to repair */
   }
@@ -57,7 +87,7 @@ export function lenientJsonParse(text: string): unknown {
         const n = t[i + 1];
         // keep valid escapes; turn invalid ones (e.g. \') into the plain character
         if (n !== undefined && `"\\/bfnrtu`.includes(n)) { out += c + n; i++; }
-        else if (n !== undefined) { out += n === '"' ? '\\"' : n; i++; }
+        else if (n !== undefined) { out += n; i++; }
         continue;
       }
       if (c === '"') { inStr = false; out += c; continue; }
@@ -70,8 +100,17 @@ export function lenientJsonParse(text: string): unknown {
     }
   }
   out = out.replace(/,\s*([}\]])/g, "$1");
-  return JSON.parse(out);
+  try {
+    return { value: JSON.parse(out), repaired: true };
+  } catch {
+    // e.g. a stray "}" closes the object early and more text follows: keep the first complete value.
+    const first = firstJsonValue(out);
+    if (first) return { value: JSON.parse(first), repaired: true };
+    throw new Error("unrepairable JSON-LD");
+  }
 }
+
+export const lenientJsonParse = (text: string) => parseJsonLd(text).value;
 
 export function extractJsonLd(html: string): unknown[] {
   const out: unknown[] = [];
@@ -79,7 +118,8 @@ export function extractJsonLd(html: string): unknown[] {
   let m: RegExpExecArray | null;
   while ((m = re.exec(html))) {
     try {
-      const data = lenientJsonParse(m[1]);
+      const { value: data, repaired } = parseJsonLd(m[1]);
+      if (repaired) markAll(data);
       const stack = Array.isArray(data) ? data : [data];
       for (const d of stack) {
         if (d && typeof d === "object" && Array.isArray((d as any)["@graph"])) out.push(...(d as any)["@graph"]);
@@ -178,7 +218,7 @@ export function looksLikeProductUrl(u: URL): boolean {
   const path = u.pathname;
   if (ASSET.test(path) || /\/cdn\/|\/static\/|\/assets?\/|\/wp-content\//i.test(path)) return false;
   if (/\/(collections?|category|categories|tag|tags|cart|checkout|account|search|blogs?|pages)(\/|$)/i.test(path) && !/\/products?\//i.test(path)) return false;
-  return /\/(products?|p|item|dp|buy)\/[^/]+/i.test(path) || /\/[a-z0-9-]+-p-?\d+|\/[a-z0-9-]{8,}\/\d{5,}(\.html)?$|\.html$/i.test(path);
+  return /\/(products?|p|item|dp|buy)\/[^/]+/i.test(path) || /\/[a-z0-9-]+-p-?\d+|\/[a-z0-9-]{8,}\/\d{5,}(\/buy)?(\.html)?$|\.html$/i.test(path);
 }
 
 const decode = (s: string) => s.replace(/&amp;/g, "&");
@@ -327,10 +367,16 @@ export async function checkStoreUrl(inputUrl: string, fetcher: Fetcher): Promise
   let fetched = 0;
   for await (const candidate of productCandidates(fetcher, origin, home.url || url, robotsText, home.text, platform)) {
     if (fetched >= 6) break;
-    productPage ??= candidate;
     fetched++;
     const p = await safe(fetcher, candidate);
     if (!p || p.status !== 200) continue;
+    // A discontinued product often redirects to the homepage or a collection: that is not a product page.
+    const landed = p.url || candidate;
+    if (landed !== candidate) {
+      const lu = new URL(landed);
+      if (!looksLikeProductUrl(lu) || !sameSite(lu, origin)) continue;
+    }
+    productPage ??= candidate;
     const found = findProducts(extractJsonLd(p.text));
     if (found.length) {
       products = found;
@@ -342,15 +388,18 @@ export async function checkStoreUrl(inputUrl: string, fetcher: Fetcher): Promise
   const prod = products[0];
   const offers = prod ? (Array.isArray(prod.offers) ? prod.offers[0] : prod.offers ?? (prod.hasVariant?.[0]?.offers)) : undefined;
   const hasPrice = !!offers && (offers.price !== undefined || offers.lowPrice !== undefined || offers.priceSpecification);
+  const broken = !!prod && repairedNodes.has(prod);
   checks.push({
     key: "product_data", label: "Product structured data (schema.org)", weight: 30,
-    status: prod && hasPrice ? "pass" : prod ? "warn" : "fail",
-    detail: prod && hasPrice
+    status: prod && hasPrice && !broken ? "pass" : prod ? "warn" : "fail",
+    detail: broken
+      ? `Found Product markup on ${pageChecked}, but its JSON has a syntax error, so agents that parse strictly will skip it.`
+      : prod && hasPrice
       ? `Found Product markup with price on ${pageChecked}.`
       : prod
         ? `Found Product markup on ${pageChecked}, but without an offer price.`
         : productPage ? `No Product markup found on ${productPage}.` : "Could not find a product page with Product markup.",
-    fix: prod && hasPrice ? undefined : "Add schema.org Product JSON-LD with name, image, offers (price, priceCurrency INR, availability). OpenHaat can generate it.",
+    fix: broken ? "Fix the Product JSON-LD so it is valid JSON (check it with Google's Rich Results Test). Usually a theme snippet has a stray brace or an unescaped quote." : prod && hasPrice ? undefined : "Add schema.org Product JSON-LD with name, image, offers (price, priceCurrency INR, availability). OpenHaat can generate it.",
   });
   const gtinValues = (o: any): string[] =>
     !o ? [] : [o.gtin, o.gtin13, o.gtin12, o.gtin8, o.gtin14].filter((v) => v !== undefined && v !== null && v !== "").map((v) => String(v).replace(/\s/g, ""));
