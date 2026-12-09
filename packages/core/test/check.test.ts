@@ -55,7 +55,7 @@ describe("store checker", () => {
 });
 
 describe("store checker: real-world regressions (report run, Dec 2026)", () => {
-  const productHtml = `<script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Serum","offers":[{"@type":"Offer","price":"599.00","priceCurrency":"INR","gtin13":"8901234567897"}]}</script>`;
+  const productHtml = `<script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Serum","offers":[{"@type":"Offer","price":"599.00","priceCurrency":"INR","gtin13":"4006381333931"}]}</script>`;
 
   it("ignores Shopify CDN assets and follows www redirects", async () => {
     const res = await checkStoreUrl("shop.example", async (url) => {
@@ -94,5 +94,48 @@ describe("store checker: real-world regressions (report run, Dec 2026)", () => {
     });
     expect(res.productPage).toBe("https://map.example/products/kurta");
     expect(res.checks.find((c) => c.key === "product_data")?.status).toBe("pass");
+  });
+});
+
+describe("store checker: second report run regressions", () => {
+  const product = (gtin = "4006381333931") => `<script type="application/ld+json">{"@type":"Product","name":"X","gtin13":"${gtin}","offers":{"@type":"Offer","price":"999","priceCurrency":"INR"}}</script>`;
+
+  it("falls through category .html links to the product sitemap", async () => {
+    const res = await checkStoreUrl("https://ethnic.example", async (url) => {
+      const u = new URL(url);
+      if (u.pathname === "/") return { status: 200, url, text: `<a href="/en-in/men/kurta.html">Kurtas</a><a href="/en-in/women/lehenga.html">Lehengas</a><a href="/en-in/sale.html">Sale</a>` };
+      if (u.pathname.endsWith(".html") && !u.pathname.includes("UC1")) return { status: 200, url, text: "<html>category</html>" };
+      if (u.pathname === "/sitemap_index.xml") return { status: 200, url, text: `<sitemapindex><sitemap><loc>https://ethnic.example/sitemap_0-product.xml</loc></sitemap></sitemapindex>` };
+      if (u.pathname === "/sitemap_0-product.xml") return { status: 200, url, text: `<urlset><url><loc>https://ethnic.example/en-in/kurta/silk-kurta/UC100002.html</loc></url></urlset>` };
+      if (u.pathname.includes("UC100002")) return { status: 200, url, text: product() };
+      return { status: 404, url, text: "" };
+    });
+    expect(res.productPage).toBe("https://ethnic.example/en-in/kurta/silk-kurta/UC100002.html");
+    expect(res.checks.find((c) => c.key === "product_data")?.status).toBe("pass");
+  });
+
+  it("tries Shopify products.json when homepage product links have no markup", async () => {
+    const res = await checkStoreUrl("https://health.example", async (url) => {
+      const u = new URL(url);
+      if (u.pathname === "/") return { status: 200, url, text: `cdn.shopify.com <a href="/products/bundle-a">A</a><a href="/products/bundle-b">B</a>` };
+      if (u.pathname === "/products/bundle-a" || u.pathname === "/products/bundle-b") return { status: 200, url, text: "<div id=app></div>" };
+      if (u.pathname === "/products.json") return { status: 200, url, text: JSON.stringify({ products: [{ handle: "protein" }] }) };
+      if (u.pathname === "/products/protein") return { status: 200, url, text: product() };
+      return { status: 404, url, text: "" };
+    });
+    expect(res.checks.find((c) => c.key === "product_data")?.status).toBe("pass");
+    expect(res.productPage).toBe("https://health.example/products/protein");
+  });
+
+  it("does not count a SKU in the gtin field as a barcode", async () => {
+    const res = await checkStoreUrl("https://sku.example", async (url) => {
+      const u = new URL(url);
+      if (u.pathname === "/") return { status: 200, url, text: `<a href="/products/a">A</a>` };
+      if (u.pathname === "/products/a") return { status: 200, url, text: product("SKU-123") };
+      return { status: 404, url, text: "" };
+    });
+    const g = res.checks.find((c) => c.key === "gtin")!;
+    expect(g.status).toBe("warn");
+    expect(g.detail).toContain("not a valid barcode");
   });
 });

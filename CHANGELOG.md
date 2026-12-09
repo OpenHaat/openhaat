@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2 (December 2026)
+
+- Store checker tries up to six candidate product pages across homepage links, Shopify `products.json` and product sitemaps (in that order) before reporting missing Product markup. Fixes stores whose homepage links point to category pages.
+- GTIN check now requires a valid GS1 barcode number; a SKU or placeholder in the `gtin` field is reported as a warning.
+
 ## 0.1.1 (December 2026)
 
 Store checker fixes found while running the first India readiness report:

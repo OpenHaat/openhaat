@@ -1,6 +1,6 @@
 {
   "name": "@openhaat/server",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "OpenHaat hosted server: website, store checker API, OpenHaat MCP tools and a UCP catalog endpoint for any published feed.",
   "license": "Apache-2.0",

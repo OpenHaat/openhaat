@@ -1,3 +1,4 @@
+import { isValidGtin } from "./validate.js";
 /**
  * Store URL checker: how readable is a live store for AI shopping agents?
  * Network access is injected (`fetcher`) so callers can add SSRF protection, timeouts and size limits.
@@ -141,83 +142,101 @@ export function looksLikeProductUrl(u: URL): boolean {
 
 const decode = (s: string) => s.replace(/&amp;/g, "&");
 
-async function findProductPages(fetcher: Fetcher, origin: string, pageUrl: string, robots: string | undefined, homeHtml: string, platform?: string): Promise<string[]> {
-  const found: string[] = [];
-  const add = (u: string) => {
-    if (!found.includes(u) && found.length < 3) found.push(u);
-  };
-  // 1. Product links on the homepage.
+/**
+ * Yields candidate product pages in priority order, lazily, so the caller can stop at the first page
+ * that carries Product markup: homepage /products/ links → Shopify products.json → product sitemaps →
+ * other product-looking homepage links.
+ */
+async function* productCandidates(fetcher: Fetcher, origin: string, pageUrl: string, robots: string | undefined, homeHtml: string, platform?: string): AsyncGenerator<string> {
+  const seen = new Set<string>();
+  const fresh = (u: string) => (seen.has(u) ? false : (seen.add(u), true));
+  const homeLinks: URL[] = [];
   for (const m of homeHtml.matchAll(/href=["']([^"'#]+)["']/gi)) {
-    let abs: URL;
     try {
-      abs = new URL(decode(m[1]), pageUrl);
+      const abs = new URL(decode(m[1]), pageUrl);
+      if (sameSite(abs, origin) && /^https?:$/.test(abs.protocol)) homeLinks.push(abs);
     } catch {
-      continue;
+      /* ignore */
     }
-    if (!sameSite(abs, origin) || !/^https?:$/.test(abs.protocol)) continue;
-    if (/\/products?\/[^/]+/i.test(abs.pathname) && looksLikeProductUrl(abs)) add(abs.toString());
-    if (found.length >= 3) break;
   }
-  if (found.length) return found;
-  // 2. Shopify exposes product handles publicly.
+  // 1. Homepage links under /product(s)/.
+  let n = 0;
+  for (const abs of homeLinks) {
+    if (n >= 3) break;
+    if (/\/products?\/[^/]+/i.test(abs.pathname) && looksLikeProductUrl(abs) && fresh(abs.toString())) {
+      n++;
+      yield abs.toString();
+    }
+  }
+  // 2. Shopify's public product list.
   if (platform === "Shopify") {
     const r = await safe(fetcher, `${origin}/products.json?limit=3`);
     if (r && r.status === 200) {
+      let handles: string[] = [];
       try {
-        for (const p of JSON.parse(r.text).products ?? []) if (p?.handle) add(`${origin}/products/${p.handle}`);
+        handles = (JSON.parse(r.text).products ?? []).map((p: any) => p?.handle).filter(Boolean);
       } catch {
         /* not JSON */
       }
+      for (const h of handles.slice(0, 2)) {
+        const u = `${origin}/products/${h}`;
+        if (fresh(u)) yield u;
+      }
     }
-    if (found.length) return found;
   }
-  // 3. Other product-looking links on the homepage.
-  for (const m of homeHtml.matchAll(/href=["']([^"'#]+)["']/gi)) {
-    let abs: URL;
-    try {
-      abs = new URL(decode(m[1]), pageUrl);
-    } catch {
-      continue;
-    }
-    if (sameSite(abs, origin) && /^https?:$/.test(abs.protocol) && looksLikeProductUrl(abs) && abs.pathname.length > 1) add(abs.toString());
-    if (found.length >= 3) break;
-  }
-  if (found.length) return found;
-  // 4. Sitemaps (including Shopify-style child sitemaps with query strings).
+  // 3. Sitemaps: prefer a product-specific child sitemap, else product-looking URLs.
   const maps = new Set<string>([`${origin}/sitemap.xml`, `${origin}/sitemap_index.xml`, `${origin}/product-sitemap.xml`]);
   for (const m of (robots ?? "").matchAll(/^\s*sitemap:\s*(\S+)/gim)) maps.add(m[1]);
   const isXml = (u: string) => /\.xml(\.gz)?(\?|$)/i.test(u);
   let tried = 0;
+  let fromSitemap = 0;
   for (const map of maps) {
-    if (tried++ > 4 || found.length) break;
+    if (tried++ > 3 || fromSitemap >= 2) break;
     const r = await safe(fetcher, map);
     if (!r || r.status !== 200) continue;
     const locs = sitemapUrls(r.text);
-    for (const u of locs) {
-      try {
-        if (!isXml(u) && looksLikeProductUrl(new URL(u))) add(u);
-      } catch {
-        /* ignore */
-      }
-    }
-    if (found.length) break;
     const child = locs.find((u) => /product/i.test(u) && isXml(u));
+    let urls: string[] = [];
     if (child) {
       const c = await safe(fetcher, child);
       if (c && c.status === 200) {
-        for (const u of sitemapUrls(c.text)) {
-          if (isXml(u)) continue;
+        urls = sitemapUrls(c.text).filter((u) => {
+          if (isXml(u)) return false;
           try {
-            const url = new URL(u);
-            if (url.pathname.length > 1 && !ASSET.test(url.pathname)) add(u);
+            const p = new URL(u).pathname;
+            return p.length > 1 && !ASSET.test(p);
           } catch {
-            /* ignore */
+            return false;
           }
+        });
+      }
+    }
+    if (!urls.length) {
+      urls = locs.filter((u) => {
+        try {
+          return !isXml(u) && looksLikeProductUrl(new URL(u));
+        } catch {
+          return false;
         }
+      });
+    }
+    for (const u of urls) {
+      if (fromSitemap >= 2) break;
+      if (fresh(u)) {
+        fromSitemap++;
+        yield u;
       }
     }
   }
-  return found;
+  // 4. Any other product-looking homepage links (e.g. ".../item-name/12345.html").
+  n = 0;
+  for (const abs of homeLinks) {
+    if (n >= 2) break;
+    if (abs.pathname.length > 1 && looksLikeProductUrl(abs) && fresh(abs.toString())) {
+      n++;
+      yield abs.toString();
+    }
+  }
 }
 
 export async function checkStoreUrl(inputUrl: string, fetcher: Fetcher): Promise<StoreCheckResult> {
@@ -261,11 +280,14 @@ export async function checkStoreUrl(inputUrl: string, fetcher: Fetcher): Promise
     fix: blocked.length ? "Allow the AI agents you want to be found by. Blocking them hides your products from AI shopping." : undefined,
   });
 
-  const candidates = await findProductPages(fetcher, origin, home.url || url, robotsText, home.text, platform);
   let products = findProducts(extractJsonLd(home.text));
   let pageChecked = home.url || url;
-  let productPage: string | undefined = candidates[0];
-  for (const candidate of candidates) {
+  let productPage: string | undefined;
+  let fetched = 0;
+  for await (const candidate of productCandidates(fetcher, origin, home.url || url, robotsText, home.text, platform)) {
+    if (fetched >= 6) break;
+    productPage ??= candidate;
+    fetched++;
     const p = await safe(fetcher, candidate);
     if (!p || p.status !== 200) continue;
     const found = findProducts(extractJsonLd(p.text));
@@ -289,15 +311,22 @@ export async function checkStoreUrl(inputUrl: string, fetcher: Fetcher): Promise
         : productPage ? `No Product markup found on ${productPage}.` : "Could not find a product page with Product markup.",
     fix: prod && hasPrice ? undefined : "Add schema.org Product JSON-LD with name, image, offers (price, priceCurrency INR, availability). OpenHaat can generate it.",
   });
-  const variantGtin = prod?.hasVariant?.some?.((v: any) => v?.gtin || v?.gtin13 || v?.gtin12 || v?.gtin8 || v?.gtin14);
-  const hasGtin = (o: any) => !!o && !!(o.gtin || o.gtin13 || o.gtin12 || o.gtin8 || o.gtin14);
+  const gtinValues = (o: any): string[] =>
+    !o ? [] : [o.gtin, o.gtin13, o.gtin12, o.gtin8, o.gtin14].filter((v) => v !== undefined && v !== null && v !== "").map((v) => String(v).replace(/\s/g, ""));
   const offerList = prod ? (Array.isArray(prod.offers) ? prod.offers : prod.offers ? [prod.offers] : []) : [];
-  const gtin = prod && (hasGtin(prod) || variantGtin || offerList.some(hasGtin));
+  const variants = Array.isArray(prod?.hasVariant) ? prod.hasVariant : [];
+  const allGtins = prod ? [...gtinValues(prod), ...offerList.flatMap(gtinValues), ...variants.flatMap((v: any) => [...gtinValues(v), ...(Array.isArray(v?.offers) ? v.offers : v?.offers ? [v.offers] : []).flatMap(gtinValues)])] : [];
+  const validGtin = allGtins.some((g) => isValidGtin(g));
+  const gtinField = allGtins.length > 0;
   checks.push({
     key: "gtin", label: "Barcodes (GTIN) in product data", weight: 10,
-    status: gtin ? "pass" : prod ? "warn" : "fail",
-    detail: gtin ? "Product markup includes a GTIN." : "No GTIN in product markup.",
-    fix: gtin ? undefined : "Add GS1 barcode numbers (gtin13) so agents can match your products exactly.",
+    status: validGtin ? "pass" : prod ? "warn" : "fail",
+    detail: validGtin
+      ? "Product markup includes a valid GTIN barcode."
+      : gtinField
+        ? `Product markup has a GTIN field, but "${allGtins[0].slice(0, 20)}" is not a valid barcode number.`
+        : "No GTIN in product markup.",
+    fix: validGtin ? undefined : "Add real GS1 barcode numbers (gtin13) so agents can match your products exactly.",
   });
 
   const ucp = await safe(fetcher, `${origin}/.well-known/ucp`);
