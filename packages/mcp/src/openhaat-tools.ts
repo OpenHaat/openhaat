@@ -32,8 +32,8 @@ export function registerOpenHaatTools(server: McpServer, opts: OpenHaatToolOptio
   const allowFiles = !!files;
   const max = opts.maxCsvChars ?? 2_000_000;
   const source = {
-    csv: z.string().optional().describe("Catalog as CSV text (first row = column names)."),
-    ...(allowFiles ? { path: z.string().optional().describe("Path to a local .xlsx, .csv or .json catalog file.") } : {}),
+    csv: z.string().optional().describe("The product catalog as CSV text. The first row must be column names (e.g. name, sku, mrp, price, gtin, hsn, net_quantity). Column names are matched loosely, so marketplace and Tally exports work. Provide this or `path`."),
+    ...(allowFiles ? { path: z.string().optional().describe("Absolute or relative path to a local catalog file (.xlsx, .csv, .tsv or .json) on this machine. Provide this or `csv`.") } : {}),
   };
   async function load(args: { csv?: string; path?: string }): Promise<Catalog | string> {
     if (args.csv) return args.csv.length > max ? `CSV is larger than ${max} characters.` : readCsv(args.csv);
@@ -46,7 +46,7 @@ export function registerOpenHaatTools(server: McpServer, opts: OpenHaatToolOptio
     {
       title: "Score catalog readiness",
       description: "Scores how ready a product catalog is for AI shopping agents (0–100) and lists fixes: missing MRP, invalid barcodes, selling price above MRP, missing FSSAI for food, missing net quantity or country of origin, and more. Built for Indian catalogs.",
-      inputSchema: { ...source, store_name: z.string().optional() },
+      inputSchema: { ...source, store_name: z.string().optional().describe("Store or brand name, used in the report and to fill missing seller details. Optional.") },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async (args: any) => {
@@ -74,10 +74,10 @@ export function registerOpenHaatTools(server: McpServer, opts: OpenHaatToolOptio
         : "Converts a catalog into UCP products and an ACP product feed with India details (MRP, HSN, FSSAI, net quantity, delivery pincodes).",
       inputSchema: {
         ...source,
-        store_name: z.string().describe("Store name."),
-        base_url: z.string().url().optional().describe("Public URL where product pages will be hosted."),
-        format: z.enum(["ucp", "acp", "both"]).default("both"),
-        ...(allowFiles ? { out_dir: z.string().optional().describe("Write a static site to this folder.") } : {}),
+        store_name: z.string().describe("Store or brand name. Written into every product as the seller."),
+        base_url: z.string().url().optional().describe("Public https URL where the product pages will be hosted, e.g. https://shop.example.in. Used to build product links. Optional."),
+        format: z.enum(["ucp", "acp", "both"]).default("both").describe("Which output to return: \"ucp\" (Universal Commerce Protocol products), \"acp\" (Agentic Commerce Protocol feed) or \"both\". Default: both."),
+        ...(allowFiles ? { out_dir: z.string().optional().describe("Local folder to write a complete static site into (product pages, feeds, llms.txt, sitemap). If omitted, the data is returned instead of written.") } : {}),
       },
       annotations: { readOnlyHint: !allowFiles, openWorldHint: false },
     },
@@ -104,7 +104,7 @@ export function registerOpenHaatTools(server: McpServer, opts: OpenHaatToolOptio
     {
       title: "Check a store website",
       description: "Checks how readable a live store website is for AI shopping agents: schema.org Product data, GTINs, UCP profile, ACP discovery, llms.txt, robots.txt rules for AI agents, sitemap. Returns a 0–100 score with fixes.",
-      inputSchema: { url: z.string().describe("Store URL, e.g. mystore.in") },
+      inputSchema: { url: z.string().describe("The store's website address, with or without https://, e.g. mystore.in or https://www.mystore.in/products/tea. A homepage or a product page both work.") },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     async ({ url }: { url: string }) => {

@@ -4,11 +4,17 @@ import type { Fetcher, UcpProduct } from "@openhaat/core";
 import { registerOpenHaatTools, type FileAccess } from "./openhaat-tools.js";
 import { registerUcpCatalogTools } from "./ucp-tools.js";
 
-export const VERSION = "0.1.5";
+/** Shown by MCP clients that display server icons. */
+export const ICONS = [
+  { src: "https://openhaat.dev/icon-512.png", mimeType: "image/png", sizes: ["512x512"] },
+  { src: "https://openhaat.dev/favicon.svg", mimeType: "image/svg+xml", sizes: ["any"] },
+];
+
+export const VERSION = "0.1.6";
 
 /** MCP server with the OpenHaat tools (score, convert, check, template). Pass `files` only for local use. */
 export function createOpenHaatServer(opts: { fetcher: Fetcher; files?: FileAccess }): McpServer {
-  const server = new McpServer({ name: "openhaat", version: VERSION }, {
+  const server = new McpServer({ name: "openhaat", title: "OpenHaat", version: VERSION, websiteUrl: "https://openhaat.dev", icons: ICONS }, {
     instructions: "OpenHaat helps Indian merchants become readable by AI shopping agents. Use score_catalog to find problems in a product catalog, convert_catalog to produce UCP/ACP data, and check_store_url to audit a live store.",
   });
   registerOpenHaatTools(server, opts);

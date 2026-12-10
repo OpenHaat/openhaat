@@ -1,6 +1,6 @@
 {
   "name": "openhaat",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Make your product catalog readable by AI shopping agents. Converts Excel/CSV catalogs into UCP, ACP and schema.org data with India-specific checks.",
   "license": "Apache-2.0",
   "type": "module",

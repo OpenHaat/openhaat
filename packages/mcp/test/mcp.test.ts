@@ -77,3 +77,39 @@ describe("OpenHaat tools MCP server", () => {
     expect(r.isError).toBe(true);
   });
 });
+
+describe("tool documentation for agents", () => {
+  // Every argument, at any depth, carries a description, so agents can fill them in correctly.
+  const undocumented = (schema: any, path = ""): string[] => {
+    const out: string[] = [];
+    for (const [k, v] of Object.entries<any>(schema?.properties ?? {})) {
+      const p = path ? `${path}.${k}` : k;
+      const node = v?.anyOf?.find((x: any) => x.type !== "null") ?? v;
+      if (!v?.description && !node?.description) out.push(p);
+      if (node?.type === "object") out.push(...undocumented(node, p));
+      if (node?.type === "array" && node.items?.type === "object") out.push(...undocumented(node.items, `${p}[]`));
+    }
+    return out;
+  };
+  const fetcher = async (url: string) => ({ status: 404, url, text: "" });
+  const servers = {
+    openhaat: () => createOpenHaatServer({ fetcher }),
+    "openhaat (local files)": () => createOpenHaatServer({ fetcher, files: { loadCatalog: async () => readCsv(grocery), writeSite: async () => "" } }),
+    ucp: () => createUcpCatalogServer(async () => []),
+  };
+  for (const [label, make] of Object.entries(servers)) {
+    it(`${label}: every tool and argument has a description`, async () => {
+      const client = await connect(make());
+      for (const t of (await client.listTools()).tools) {
+        expect(t.description, t.name).toBeTruthy();
+        expect(undocumented(t.inputSchema), t.name).toEqual([]);
+      }
+    });
+  }
+  it("advertises a title, website and icons", async () => {
+    const client = await connect(createOpenHaatServer({ fetcher }));
+    const info = client.getServerVersion() as any;
+    expect(info.title).toBe("OpenHaat");
+    expect(info.icons?.[0]?.src).toMatch(/^https:\/\/openhaat\.dev\//);
+  });
+});

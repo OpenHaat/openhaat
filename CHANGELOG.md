@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.6 — 2026-12-10
+
+- MCP: every tool argument now has a description (agents choose tools and fill arguments from these), and the server advertises a title, website and icons. A test enforces documented arguments.
+- MCP Registry listing (`server.json`) includes icons.
+
 ## 0.1.5 — 2026-12-10
 
 - `@openhaat/mcp` is listed in the official MCP Registry as `io.github.OpenHaat/openhaat` (`mcpName` in package.json, `packages/mcp/server.json`), with the hosted endpoint `https://openhaat.dev/mcp` as a remote.
