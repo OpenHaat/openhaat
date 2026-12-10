@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5 — 2026-12-10
+
+- `@openhaat/mcp` is listed in the official MCP Registry as `io.github.OpenHaat/openhaat` (`mcpName` in package.json, `packages/mcp/server.json`), with the hosted endpoint `https://openhaat.dev/mcp` as a remote.
+- Website: `/report/` page, `sitemap.xml`, `robots.txt` that allows AI agents, schema.org structured data.
+
 ## 0.1.4 — 2026-12-10
 
 - Product JSON-LD that is not valid JSON (for example a stray closing brace) is now found and repaired where possible, and reported as a warning: strict agents skip invalid JSON-LD, so the store gets a specific fix instead of "no Product markup".

@@ -1,6 +1,6 @@
 {
   "name": "@openhaat/worker",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "description": "OpenHaat on Cloudflare Workers: website, store-check API, MCP tools, UCP catalog endpoint and demo store.",
   "license": "Apache-2.0",

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.OpenHaat/openhaat",
+  "title": "OpenHaat",
+  "description": "Check a store's AI-agent readiness; convert catalogs to UCP, ACP and schema.org with Indian fields.",
+  "websiteUrl": "https://openhaat.dev",
+  "repository": {
+    "url": "https://github.com/openhaat/openhaat",
+    "source": "github",
+    "subfolder": "packages/mcp"
+  },
+  "version": "0.1.5",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@openhaat/mcp",
+      "version": "0.1.5",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://openhaat.dev/mcp"
+    }
+  ]
+}

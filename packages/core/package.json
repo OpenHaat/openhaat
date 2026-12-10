@@ -1,6 +1,6 @@
 {
   "name": "@openhaat/core",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Turn Indian product catalogs into agent-ready UCP, ACP and schema.org data, with India-specific validation and a readiness score.",
   "license": "Apache-2.0",
   "type": "module",
