@@ -8,6 +8,25 @@ const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as
 const result = $("#result");
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
+// Where "Need help?" sends people. Set whatsapp to the full number with country code and no "+",
+// e.g. "919876543210", to show a WhatsApp button. Leave it empty to show email only.
+const CONTACT = { email: "hello@openhaat.dev", whatsapp: "" };
+
+/** A "Need help fixing this?" box. Only the score and the names of failing checks go into the message. */
+function helpBox(subject: string, lines: string[], score: number) {
+  if (score >= 100) return "";
+  const text = [`Hi OpenHaat team,`, ``, ...lines, ``, `Could you help us fix this?`, ``, `Name:`, `Phone (optional):`].join("\n");
+  const mail = `mailto:${CONTACT.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+  const wa = CONTACT.whatsapp ? `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(lines.join("\n") + "\n\nCould you help us fix this?")}` : "";
+  return `<div class="help">
+    <div><strong>Need help fixing this?</strong>
+    <p>No tech team? Tell us and we'll walk you through the fixes, or do them for you.</p></div>
+    <div class="help-actions">
+      ${wa ? `<a class="btn primary" href="${esc(wa)}" target="_blank" rel="noopener">Chat on WhatsApp</a>` : ""}
+      <a class="btn ${wa ? "secondary" : "primary"}" href="${esc(mail)}">Email us</a>
+    </div></div>`;
+}
+
 // Show absolute hosted MCP URL.
 $("#mcp-url").textContent = `${location.origin}/mcp`;
 
@@ -59,6 +78,7 @@ function renderStore(r: StoreCheckResult) {
     <div><h2>${esc(r.url)}</h2><p>${r.reachable ? `${r.platform ? `Platform: ${esc(r.platform)} · ` : ""}checked ${new Date(r.checkedAt).toLocaleString("en-IN")}` : "Could not reach this store."}</p>
     ${r.productPage ? `<p class="muted">Product page checked: ${esc(r.productPage)}</p>` : ""}</div></div>
     <ul class="checks">${r.checks.map((c) => `<li class="${c.status}"><span class="icon">${icon[c.status]}</span><div><strong>${esc(c.label)}</strong><p>${esc(c.detail)}</p>${c.fix && c.status !== "pass" ? `<p class="fix">${esc(c.fix)}</p>` : ""}</div></li>`).join("")}</ul>
+    ${r.reachable ? helpBox(`Help with my store (${r.score}/100)`, [`We checked ${r.url} on openhaat.dev and it scored ${r.score}/100 (grade ${r.grade}).`, ...(() => { const gaps = r.checks.filter((c) => c.status === "fail" || c.status === "warn").map((c) => `- ${c.label}`); return gaps.length ? [`Checks to fix:`, ...gaps] : []; })()], r.score) : ""}
     <div class="cta"><p><strong>Fix it in minutes:</strong> export your products to Excel and check the file here. OpenHaat generates the structured data, feeds and llms.txt for you.</p>
     <button class="secondary" id="go-file">Check my catalog file</button></div>`;
   $("#go-file").addEventListener("click", () => (document.querySelector('[data-tab="file"]') as HTMLButtonElement).click());
@@ -107,6 +127,7 @@ function renderCatalog(res: ScoreResult, catalog: Catalog, name: string) {
     ${unused.length ? `<p class="muted">Columns not used: ${esc(unused.join(", "))}</p>` : ""}</div></div>
     <div class="bars">${res.categories.map((c) => `<div class="bar"><span>${esc(c.label)}</span><div class="meter"><i class="${gradeColor(c.score)}" style="width:${c.score}%"></i></div><b>${c.score}</b></div>`).join("")}</div>
     <h3>Fixes</h3>${renderIssues(res.issues)}
+    ${helpBox(`Help with my product catalog (${res.score}/100)`, [`Our product catalog (${res.productCount} products) scored ${res.score}/100 (grade ${res.grade}) on openhaat.dev.`, ...(res.issues.length ? [`Top fixes:`, ...res.issues.slice(0, 6).map((i) => `- ${i.message}`)] : [])], res.score)}
     <form id="export-form" class="export">
       <h3>Download agent-ready files</h3>
       <div class="row">

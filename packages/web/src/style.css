@@ -93,3 +93,11 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 p code { background: #efe9e2; padding: 1px 6px; border-radius: 5px; font-size: .88em; }
 footer { border-top: 1px solid var(--line); text-align: center; color: var(--muted); font-size: .9rem; padding: 24px 16px 40px; }
 @media (max-width: 560px) { nav a:not(:last-child) { display: none; } .bar { grid-template-columns: 1fr 36px; } .bar .meter { grid-column: 1 / -1; grid-row: 2; } }
+
+/* Need help box */
+.help { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 20px 0; padding: 18px 20px; border-radius: 14px; background: #fff4ec; border: 1px solid #f3c9ad; }
+.help p { margin: 4px 0 0; color: var(--muted); }
+.help-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+a.btn { display: inline-block; padding: 12px 18px; border-radius: 10px; font-weight: 600; text-decoration: none; border: 1px solid var(--accent); }
+a.btn.primary { background: var(--accent); color: var(--accent-ink); }
+a.btn.secondary { background: #fff; color: var(--accent); }
