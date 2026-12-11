@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Store checker: skips index, terms, contact, about, reviews and category pages when looking for a product page; bare `.html` pages count only if the name looks like a product.
+- Store checker: retries once when a store answers 402, 409, 423, 429 or 503 (paused stores and short-lived blocks), and says so when it still fails.
+
 - Website and hosted MCP server save each store check (store address and result only) to Cloudflare D1, one row per store plus one score per store per day. See `docs/DATA.md`.
 - Website: "Need help fixing this?" box under check results.
 

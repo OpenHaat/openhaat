@@ -18,8 +18,5 @@
   },
   // Lets the Worker import the demo catalog CSV as text.
   "rules": [{ "type": "Text", "globs": ["**/*.csv"], "fallthrough": true }],
-  "observability": { "enabled": true },
-  "d1_databases": [
-    { "binding": "DB", "database_name": "openhaat-db", "database_id": "3d0c41d6-c917-4622-87c4-abaa678c72af" }
-  ]
+  "observability": { "enabled": true }
 }

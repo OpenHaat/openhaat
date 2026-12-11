@@ -1,4 +1,5 @@
 # OpenHaat store list, expanded edition (draft, December 2026)
+# Expanded-section sources: brand lists from Inc42, ClickPost, Skailama, FindNiche, ZIK Analytics, ShopPlaza; plus well-known brands.
 # Format: URL, Name   — lines starting with # are ignored.
 # The first section is the fixed panel of 100 stores from the December 2026 report: keep it unchanged
 # so monthly comparisons work. The expanded section adds new stores; they are not in the December numbers.
@@ -127,8 +128,8 @@ vaaree.com, Vaaree
 
 # ========== Expanded (new stores) ==========
 
-# --- Beauty & personal care (48)
-lotusherbals.com, Lotus Herbals
+# --- Beauty & personal care (69)
+lotus.in, Lotus Herbals
 biotique.com, Biotique
 himalayawellness.in, Himalaya Wellness
 khadinatural.com, Khadi Natural
@@ -152,7 +153,7 @@ bebodywise.com, Be Bodywise
 traya.health, Traya
 arata.in, Arata
 stbotanica.com, St.Botanica
-wishcare.co, WishCare
+mywishcare.com, WishCare
 aqualogica.in, Aqualogica
 bblunt.com, BBlunt
 vilvahstore.com, Vilvah
@@ -172,12 +173,33 @@ theayurvedaco.com, The Ayurveda Co
 fixderma.com, Fixderma
 anveya.com, Anveya
 lotusbotanicals.com, Lotus Botanicals
-vlccpersonalcare.com, VLCC
+vlccproducts.com, VLCC
 nathabit.in, Nat Habit
-bareanatomy.com, Bare Anatomy
+innovist.com, Bare Anatomy (Innovist)
 clinikally.com, Clinikally
+vedix.com, Vedix
+opecia.in, Opecia
+aulilifestyle.com, Auli Lifestyle
+mycosiq.com, COS-IQ
+beautywise.in, BeautyWise
+elittybeauty.com, Elitty
+faebeauty.in, FAE Beauty
+gharsoaps.shop, Ghar Soaps
+vmintree.in, Mintree
+amrutam.co.in, Amrutam
+avimeeherbal.com, Avimee Herbal
+havintha.in, Havintha
+moxiebeauty.in, Moxie Beauty
+fixmycurls.com, Fix My Curls
+grandmaasecret.com, Nidhi's Grandmaa Secret
+hairoriginals.com, Hair Originals
+ravelcare.com, Ravel
+singhstyled.com, Singh Styled
+theshellhair.com, The Shell Hair
+nishhair.com, Nish Hair
+birdsofparadyes.com, Paradyes
 
-# --- Food & beverage (41)
+# --- Food & beverage (43)
 ragecoffee.com, Rage Coffee
 thirdwavecoffee.in, Third Wave Coffee
 teabox.com, Teabox
@@ -199,18 +221,16 @@ idfreshfood.com, iD Fresh Food
 bakingo.com, Bakingo
 chaayos.com, Chaayos
 organicindia.com, Organic India
-24mantra.com, 24 Mantra Organic
-organictattva.in, Organic Tattva
+24mantraorganic.com, 24 Mantra Organic
+organictattva.com, Organic Tattva
 consciousfood.com, Conscious Food
 countrybean.in, Country Bean
 paulandmike.co, Paul and Mike
 masonchocolates.com, Mason & Co
 smoor.in, Smoor
 bombaysweetshop.com, Bombay Sweet Shop
-anandsweets.in, Anand Sweets
 chitalebandhu.in, Chitale Bandhu
 bikanervala.com, Bikanervala
-lofoods.in, Lo! Foods
 bikaji.com, Bikaji
 theobroma.in, Theobroma
 urbanplatter.in, Urban Platter
@@ -219,16 +239,20 @@ snackible.com, Snackible
 subko.coffee, Subko
 arakucoffee.in, Araku Coffee
 teacultureoftheworld.com, Tea Culture of the World
+tagzfoods.com, TagZ Foods
+farmeruncle.com, FarmerUncle
+svamidrinks.com, Svami
+hoovufresh.com, Hoovu Fresh
 
-# --- Fashion & apparel (48)
+# --- Fashion & apparel (69)
 houseofindya.com, House of Indya
 globaldesi.in, Global Desi
 shopforaurelia.com, Aurelia
 andindia.com, AND
 allensolly.abfrl.in, Allen Solly
-peterengland.com, Peter England
-louisphilippe.com, Louis Philippe
-vanheusenindia.com, Van Heusen
+peterengland.abfrl.in, Peter England
+louisphilippe.abfrl.in, Louis Philippe
+vanheusenindia.abfrl.in, Van Heusen
 myraymond.com, Raymond
 blackberrys.com, Blackberrys
 pantaloons.com, Pantaloons
@@ -247,7 +271,7 @@ clovia.com, Clovia
 enamor.co.in, Enamor
 tistabene.com, Tistabene
 houseofmasaba.com, House of Masaba
-thepantproject.com, The Pant Project
+pantproject.com, The Pant Project
 andamen.com, Andamen
 bombayshirts.com, Bombay Shirt Company
 beyoung.in, Beyoung
@@ -259,9 +283,8 @@ thebearhouse.com, The Bear House
 fablestreet.com, FableStreet
 ritukumar.com, Ritu Kumar
 anitadongre.com, Anita Dongre
-campussutra.com, Campus Sutra
 rangriti.com, Rangriti
-bunaai.com, Bunaai
+bunai.com, Bunaai
 jaipurkurti.com, Jaipur Kurti
 janasya.com, Janasya
 tasva.com, Tasva
@@ -269,8 +292,30 @@ dennislingo.com, Dennis Lingo
 fugazee.com, Fugazee
 tjori.com, Tjori
 mydesignation.com, Mydesignation
+offduty.in, Off Duty
+houseofquadri.com, House of Quadri
+frenchcrown.in, French Crown
+nitikagujral.com, Nitika Gujral
+theshortstore.in, The Short Store
+studioirisindia.com, Studio Iris
+therevolverclub.com, The Revolver Club
+fardaclothing.com, Farda Clothing
+heartupmysleeves.com, Heart Up My Sleeves
+nonasties.in, No Nasties
+koovs.com, Koovs
+nobero.com, Nobero
+blissclub.com, BlissClub
+berrylush.com, Berrylush
+houseofchikankari.in, House of Chikankari
+tigc.in, The Indian Garage Co
+aseemshakti.com, Aseem Shakti
+dchica.in, D'Chica
+angrakhaa.com, Angrakhaa
+bombaytrooper.com, Bombay Trooper
+dashanddot.com, Dash and Dot
+dhaagalife.com, Dhaaga Life
 
-# --- Footwear, eyewear, watches & jewellery (35)
+# --- Footwear, eyewear, watches & jewellery (41)
 bata.com, Bata
 libertyshoesonline.com, Liberty
 metroshoes.com, Metro Shoes
@@ -303,14 +348,20 @@ voylla.com, Voylla
 kushals.com, Kushal's
 shaya.in, Shaya
 ornaz.com, Ornaz
-orra.co.in, ORRA
+orra.com, ORRA
 jewelbox.co.in, Jewelbox
 pipabella.com, Pipa Bella
+amayrajewellery.com, AMAYRA
+artoftimeindia.com, Art of Time
+theamethyststore.com, The Amethyst Store
+vibewithmoi.in, MOI
+eyenic.in, Eyenic
+shyle.in, Shyle
 
-# --- Electronics & appliances (26)
+# --- Electronics & appliances (36)
 reliancedigital.in, Reliance Digital
 poorvika.com, Poorvika
-sangeethamobiles.com, Sangeetha Mobiles
+sangeetha.com, Sangeetha Mobiles
 bajajelectricals.com, Bajaj Electricals
 havells.com, Havells
 crompton.co.in, Crompton
@@ -325,20 +376,30 @@ vguard.in, V-Guard
 bluestarindia.com, Blue Star
 ambraneindia.com, Ambrane
 mivi.in, Mivi
-boultaudio.com, Boult
+goboult.co.in, Boult
 stuffcool.com, Stuffcool
 syska.co.in, Syska
 inalsaappliances.com, Inalsa
 lavamobiles.com, Lava
 hammeronline.in, Hammer
-morphyrichardsindia.com, Morphy Richards
 quboworld.com, Qubo
 luminousindia.com, Luminous
+bombayaudio.com, Bombay Audio
+avstore.in, AVStore
+audiomaxx.in, Audiomaxx
+pcgadgets.in, PC Gadgets
+mahajanelectronics.com, Mahajan Electronics
+novaindia.co.in, Nova India
+headphonezone.in, Headphone Zone
+makerbazar.in, MakerBazar
+ringke.co.in, Ringke India
+baazistore.com, Baazi Store
+in.soniclamb.com, The Sonic Lamb
 
-# --- Home, furniture & kitchen (25)
+# --- Home, furniture & kitchen (47)
 hometown.in, HomeTown
 royaloakindia.com, Royaloak
-godrejinterio.com, Godrej Interio
+interio.com, Godrej Interio
 nilkamalfurniture.com, Nilkamal
 kurlon.com, Kurl-on
 ddecor.com, D'Decor
@@ -361,11 +422,33 @@ spacewood.in, Spacewood
 sleepwellproducts.com, Sleepwell
 vinodcookware.com, Vinod Cookware
 signoraware.com, Signoraware
+artflyck.com, ArtFlyck
+cocooncarpets.com, Cocoon Fine Rugs
+cretto.com, Cretto
+flomattress.com, Flo Mattress
+exclusivelane.com, ExclusiveLane
+thejuneshop.com, The June Shop
+mysleepyhead.com, Sleepyhead
+cellbell.in, Cellbell
+chuk.in, Chuk
+nurturinggreen.in, Nurturing Green
+kyari.co, Kyari
+theartment.com, The Artment
+rareplanet.com, Rare Planet
+ptal.in, P-TAL
+koparoclean.com, Koparo
+honesthome.in, The Honest Home Company
+nestroots.com, Nestroots
+seed2plant.in, Seed2Plant
+baayadesign.com, Baaya Design
+bambooindia.com, Bamboo India
+sageliving.in, Sage Living
+aliciasouza.com, Alicia Souza
 
-# --- Health, wellness & baby (20)
+# --- Health, wellness & baby (21)
 wellbeingnutrition.com, Wellbeing Nutrition
 muscleblaze.com, MuscleBlaze
-fastandup.in, Fast&Up
+in.fastandup.com, Fast&Up
 powergummies.com, Power Gummies
 zanducare.com, Zandu
 apollopharmacy.in, Apollo Pharmacy
@@ -383,8 +466,9 @@ drvaidyas.com, Dr. Vaidya's
 gynoveda.com, Gynoveda
 drtrust.in, Dr Trust
 tynor.in, Tynor
+cosmix.in, Cosmix
 
-# --- Marketplaces & large retailers (9)
+# --- Marketplaces & large retailers (10)
 shoppersstop.com, Shoppers Stop
 lifestylestores.com, Lifestyle
 purplle.com, Purplle
@@ -394,8 +478,9 @@ shopclues.com, ShopClues
 dmart.in, DMart Ready
 spencers.in, Spencer's
 naturesbasket.co.in, Nature's Basket
+amala.earth, Amala Earth
 
-# --- Bags, travel & accessories (9)
+# --- Bags, travel & accessories (10)
 safaribags.com, Safari
 skybags.co.in, Skybags
 lavieworld.com, Lavie
@@ -405,8 +490,9 @@ baggit.com, Baggit
 uppercase.co.in, Uppercase
 nashermiles.com, Nasher Miles
 assemblytravel.com, Assembly
+dailyobjects.com, DailyObjects
 
-# --- Gifts, books, toys & pets (14)
+# --- Gifts, books, toys & pets (16)
 fnp.com, Ferns N Petals
 winni.in, Winni
 igp.com, IGP
@@ -421,10 +507,13 @@ supertails.com, Supertails
 headsupfortails.com, Heads Up For Tails
 wiggles.in, Wiggles
 zigly.com, Zigly
+indigifts.in, IndiGifts
+letscusto.com, Custo
 
-# --- Sports & outdoor (5)
+# --- Sports & outdoor (6)
 decathlon.in, Decathlon India
 wildcraft.com, Wildcraft
 hrxbrand.com, HRX
-cultsport.com, Cultsport
+cultstore.com, Cultsport
 niviasports.com, Nivia
+boldfit.com, Boldfit

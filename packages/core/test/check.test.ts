@@ -201,3 +201,26 @@ describe("product URL patterns", () => {
     expect(looksLikeProductUrl(new URL("https://www.snitch.com/men-jeans/baggy-fit-washed-core-lab-jeans-mp-sd1036-01/10419626868898/buy"))).toBe(true);
   });
 });
+
+describe("expanded run fixes (474 stores)", () => {
+  it("does not treat index, terms, contact, about, reviews or category .html pages as product pages", async () => {
+    const { looksLikeProductUrl } = await import("../src/check.js");
+    const no = ["https://x.in/index.html", "https://x.in/home.html", "https://x.in/terms.html", "https://x.in/contact-us.html",
+      "https://x.in/poorvika-about-us-page/page", "https://x.in/reviews/products/cream-100gm", "https://x.in/content/cms/sunscreen",
+      "https://x.in/products/new", "https://x.in/jewellery/rings.html", "https://x.in/bhujia.html"];
+    for (const u of no) expect(looksLikeProductUrl(new URL(u)), u).toBe(false);
+    const yes = ["https://x.in/products/rice-face-wash-150ml", "https://www.lenskart.com/john-jacobs-jj-e11686-c6-eyeglasses.html",
+      "https://www.manyavar.com/en-in/brooch/ruby-red-brooch/UC100002.html", "https://x.in/tamara-white-fantasy-multiutility-bin.html"];
+    for (const u of yes) expect(looksLikeProductUrl(new URL(u)), u).toBe(true);
+  });
+  it("retries once when a store answers 402 (paused store or temporary block)", async () => {
+    let calls = 0;
+    const fetcher: Fetcher = async (url) => {
+      if (url === "https://shop.test" || url === "https://shop.test/") { calls++; return calls === 1 ? { status: 402, url, text: "" } : { status: 200, url: "https://shop.test/", text: "<html></html>" }; }
+      return { status: 404, url, text: "" };
+    };
+    const res = await checkStoreUrl("https://shop.test", fetcher, { retryDelayMs: 1 });
+    expect(calls).toBe(2);
+    expect(res.reachable).toBe(true);
+  });
+});

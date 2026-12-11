@@ -218,8 +218,20 @@ export function looksLikeProductUrl(u: URL): boolean {
   const path = u.pathname;
   if (ASSET.test(path) || /\/cdn\/|\/static\/|\/assets?\/|\/wp-content\//i.test(path)) return false;
   if (/\/(collections?|category|categories|tag|tags|cart|checkout|account|search|blogs?|pages)(\/|$)/i.test(path) && !/\/products?\//i.test(path)) return false;
-  return /\/(products?|p|item|dp|buy)\/[^/]+/i.test(path) || /\/[a-z0-9-]+-p-?\d+|\/[a-z0-9-]{8,}\/\d{5,}(\/buy)?(\.html)?$|\.html$/i.test(path);
+  if (NOT_PRODUCT.test(path)) return false;
+  if (/\/(products?|p|item|dp|buy)\/[^/]+/i.test(path) || /\/[a-z0-9-]+-p-?\d+|\/[a-z0-9-]{8,}\/\d{5,}(\/buy)?(\.html)?$/i.test(path)) return true;
+  // A bare ".html" page counts only if its name looks like a product (has a digit or several words), so
+  // category pages like /jewellery/rings.html or /bhujia.html are skipped.
+  const last = path.split("/").filter(Boolean).pop() ?? "";
+  return /\.html$/i.test(last) && (/\d/.test(last) || (last.match(/-/g) ?? []).length >= 3);
 }
+
+/** Status codes that usually mean "try again later" rather than "no such store". */
+const TEMPORARY = new Set([402, 409, 423, 429, 503]);
+
+/** Pages that are never a single product, wherever they appear. */
+const NOT_PRODUCT =
+  /\/(index|home|default|terms[\w-]*|privacy[\w-]*|polic(y|ies)[\w-]*|contact[\w-]*|about[\w-]*|faqs?|help|support|sitemap|careers?|store-locator|stores|press|reviews?|content|cms|login|register|wishlist)(\.html?|\/|$)|\/products?\/(new|all|sale|offers?|best-?sellers?|new-arrivals?)\/?$/i;
 
 const decode = (s: string) => s.replace(/&amp;/g, "&");
 
@@ -320,12 +332,17 @@ async function* productCandidates(fetcher: Fetcher, origin: string, pageUrl: str
   }
 }
 
-export async function checkStoreUrl(inputUrl: string, fetcher: Fetcher): Promise<StoreCheckResult> {
+export async function checkStoreUrl(inputUrl: string, fetcher: Fetcher, opts?: { retryDelayMs?: number }): Promise<StoreCheckResult> {
   let url = inputUrl.trim();
   if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
   let origin = new URL(url).origin;
   const checks: StoreCheck[] = [];
-  const home = await safe(fetcher, url);
+  let home = await safe(fetcher, url);
+  // 402/409/423/429/503 usually mean a paused store or a short-lived block on automated visits: retry once.
+  if (home && TEMPORARY.has(home.status)) {
+    await new Promise((r) => setTimeout(r, opts?.retryDelayMs ?? 4000));
+    home = (await safe(fetcher, url)) ?? home;
+  }
   const result = (reachable: boolean, platform?: string, productPage?: string): StoreCheckResult => {
     const total = checks.reduce((s, c) => s + c.weight, 0);
     const got = checks.reduce((s, c) => s + (c.status === "pass" ? c.weight : c.status === "warn" ? c.weight / 2 : 0), 0);
@@ -334,7 +351,7 @@ export async function checkStoreUrl(inputUrl: string, fetcher: Fetcher): Promise
     return { url, checkedAt: new Date().toISOString(), reachable, platform, productPage, score, grade, checks };
   };
   if (!home || home.status >= 400) {
-    checks.push({ key: "reachable", label: "Store reachable", status: "fail", weight: 100, detail: home ? `The homepage returned HTTP ${home.status}.` : "Could not load the homepage.", fix: "Check the URL. Some stores block automated checks." });
+    checks.push({ key: "reachable", label: "Store reachable", status: "fail", weight: 100, detail: home ? `The homepage returned HTTP ${home.status}${TEMPORARY.has(home.status) ? " (usually a paused store or a temporary block on automated visits)" : ""}.` : "Could not load the homepage.", fix: "Check the URL. Some stores block automated checks." });
     return result(false);
   }
   // Use the final URL after redirects (e.g. example.in -> www.example.in) for everything else.
