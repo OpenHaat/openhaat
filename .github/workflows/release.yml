@@ -31,16 +31,23 @@ jobs:
           mkdir -p out
           for p in core mcp cli; do (cd packages/$p && pnpm pack --pack-destination ../../out); done
       - name: Publish
+        shell: bash
         run: |
           # "./" matters: npm 11 reads "out/x.tgz" as a GitHub repo shorthand (EALLOWGIT).
           # Already-published versions are skipped so a re-run can finish the rest.
           for f in ./out/openhaat-core-*.tgz ./out/openhaat-mcp-*.tgz ./out/openhaat-[0-9]*.tgz; do
             name=$(tar -xOzf "$f" package/package.json | node -p "const p=JSON.parse(require('fs').readFileSync(0));p.name+'@'+p.version")
             if npm view "$name" version --prefer-online >/dev/null 2>&1; then echo "skip $name (already on npm)"; continue; fi
-            if ! npm publish "$f" --access public --provenance; then
-              # The registry can take a few minutes to show a new version, so a re-run may try to publish it again.
-              sleep 20
-              if npm view "$name" version --prefer-online >/dev/null 2>&1; then echo "skip $name (published earlier)"; continue; fi
-              exit 1
+            if npm publish "$f" --access public --provenance 2>&1 | tee publish.log; [ "${PIPESTATUS[0]}" -eq 0 ]; then continue; fi
+            # The registry can take a few minutes to show a new version, so a re-run may try to publish it again.
+            sleep 20
+            if npm view "$name" version --prefer-online >/dev/null 2>&1; then echo "skip $name (published earlier)"; continue; fi
+            # Sigstore's transparency log (used for the provenance note) sometimes returns 500.
+            # Publish without the note rather than fail; it is still published via trusted publishing.
+            if grep -q TLOG_CREATE_ENTRY_ERROR publish.log; then
+              echo "::warning::Sigstore failed for $name; publishing without provenance"
+              npm publish "$f" --access public --provenance=false
+              continue
             fi
+            exit 1
           done
