@@ -2,13 +2,15 @@ name: Release
 # Publishes @openhaat/core, @openhaat/mcp and openhaat to npm when a v* tag is pushed.
 # Uses npm Trusted Publishing (OIDC): no npm token is stored in GitHub.
 # One-time setup per package on npmjs.com: Settings → Trusted publishing → GitHub Actions,
-# organization "OpenHaat", repository "openhaat", workflow "release.yml".
+# organization "OpenHaat", repository "openhaat", workflow "release.yml", environment "npm".
+# The "npm" environment (repo Settings → Environments) requires a maintainer to approve each release.
 on:
   push:
     tags: ["v*"]
 jobs:
   publish:
     runs-on: ubuntu-latest
+    environment: npm
     permissions:
       contents: read
       id-token: write
