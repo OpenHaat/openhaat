@@ -1,6 +1,6 @@
 {
   "name": "@openhaat/mcp",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "mcpName": "io.github.OpenHaat/openhaat",
   "description": "MCP server for OpenHaat: score and convert catalogs, check stores, and serve any catalog as a UCP catalog (search_catalog, lookup_catalog, get_product).",
   "license": "Apache-2.0",

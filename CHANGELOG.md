@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.7 — 2026-12-11
 
 - Store checker: skips index, terms, contact, about, reviews and category pages when looking for a product page; bare `.html` pages count only if the name looks like a product.
 - Store checker: retries once when a store answers 402, 409, 423, 429 or 503 (paused stores and short-lived blocks), and says so when it still fails.
