@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 — 2026-12-11
+
+- Store checker: when no Product markup is found, the result no longer names an unrelated page (such as an investor or disclosure page). It names a page only if it looks like a single product, otherwise it says how many pages were checked. Scores are unchanged.
+- Store checker: investor, SEBI disclosure, annual report and CSR pages are never treated as product pages.
+- Releases are published from GitHub Actions with npm trusted publishing, after approval in the protected `npm` environment.
+
 ## 0.2.0 — 2026-12-11
 
 - **Store trust signals** (`checkStoreTrust` in `@openhaat/core`, MCP tool `check_store_trust`, `GET /api/trust`): domain age (RDAP), HTTPS, return/refund, shipping, privacy and terms pages, contact details, business address with PIN code, registered company name or GSTIN with check-digit validation, grievance officer, discount levels (Shopify) and lookalike domains of known Indian brands. Reports evidence only, never a verdict.

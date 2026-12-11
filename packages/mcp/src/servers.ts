@@ -10,7 +10,7 @@ export const ICONS = [
   { src: "https://openhaat.dev/favicon.svg", mimeType: "image/svg+xml", sizes: ["any"] },
 ];
 
-export const VERSION = "0.2.0";
+export const VERSION = "0.2.1";
 
 /** MCP server with the OpenHaat tools (score, convert, check, template). Pass `files` only for local use. */
 export function createOpenHaatServer(opts: { fetcher: Fetcher; files?: FileAccess; onStoreChecked?: OpenHaatToolOptions["onStoreChecked"]; onTrustChecked?: OpenHaatToolOptions["onTrustChecked"] }): McpServer {

@@ -224,3 +224,29 @@ describe("expanded run fixes (474 stores)", () => {
     expect(res.reachable).toBe(true);
   });
 });
+
+describe("product data message when no product markup is found", () => {
+  it("does not name a disclosure or policy page; says how many pages were checked", async () => {
+    const pages: Record<string, string> = {
+      "https://shop.test": "<html><body>home</body></html>",
+      "https://shop.test/": "<html><body>home</body></html>",
+      "https://shop.test/sitemap.xml": '<sitemapindex><sitemap><loc>https://shop.test/product-sitemap.xml</loc></sitemap></sitemapindex>',
+      "https://shop.test/product-sitemap.xml":
+        "<urlset><url><loc>https://shop.test/investors/sebi-disclosure-2024.html</loc></url><url><loc>https://shop.test/privacy-policy</loc></url></urlset>",
+      "https://shop.test/investors/sebi-disclosure-2024.html": "<html>disclosure</html>",
+      "https://shop.test/privacy-policy": "<html>privacy</html>",
+    };
+    const fetcher: Fetcher = async (url) => (pages[url] !== undefined ? { status: 200, url, text: pages[url] } : { status: 404, url, text: "" });
+    const res = await checkStoreUrl("https://shop.test", fetcher, { retryDelayMs: 1 });
+    const pd = res.checks.find((c) => c.key === "product_data")!;
+    expect(pd.status).toBe("fail");
+    expect(pd.detail).not.toMatch(/sebi|privacy/i);
+    expect(pd.detail).toMatch(/^Checked 2 pages from the store; none had Product markup\.$/);
+  });
+  it("treats investor and disclosure pages as non-product URLs", async () => {
+    const { looksLikeProductUrl } = await import("../src/check.js");
+    for (const u of ["https://x.in/investors/annual-report-2024.html", "https://x.in/sebi-disclosure-2023.html", "https://x.in/csr-policy-2024.html"])
+      expect(looksLikeProductUrl(new URL(u)), u).toBe(false);
+    expect(looksLikeProductUrl(new URL("https://x.in/products/investor-gift-box"))).toBe(true);
+  });
+});

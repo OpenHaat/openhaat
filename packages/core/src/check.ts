@@ -218,7 +218,7 @@ export function looksLikeProductUrl(u: URL): boolean {
   const path = u.pathname;
   if (ASSET.test(path) || /\/cdn\/|\/static\/|\/assets?\/|\/wp-content\//i.test(path)) return false;
   if (/\/(collections?|category|categories|tag|tags|cart|checkout|account|search|blogs?|pages)(\/|$)/i.test(path) && !/\/products?\//i.test(path)) return false;
-  if (NOT_PRODUCT.test(path)) return false;
+  if (NOT_PRODUCT.test(path) || (CORPORATE.test(path) && !/\/products?\//i.test(path))) return false;
   if (/\/(products?|p|item|dp|buy)\/[^/]+/i.test(path) || /\/[a-z0-9-]+-p-?\d+|\/[a-z0-9-]{8,}\/\d{5,}(\/buy)?(\.html)?$/i.test(path)) return true;
   // A bare ".html" page counts only if its name looks like a product (has a digit or several words), so
   // category pages like /jewellery/rings.html or /bhujia.html are skipped.
@@ -232,6 +232,9 @@ const TEMPORARY = new Set([402, 409, 423, 429, 503]);
 /** Pages that are never a single product, wherever they appear. */
 const NOT_PRODUCT =
   /\/(index|home|default|terms[\w-]*|privacy[\w-]*|polic(y|ies)[\w-]*|contact[\w-]*|about[\w-]*|faqs?|help|support|sitemap|careers?|store-locator|stores|press|reviews?|content|cms|login|register|wishlist)(\.html?|\/|$)|\/products?\/(new|all|sale|offers?|best-?sellers?|new-arrivals?)\/?$/i;
+
+/** Investor, disclosure and company pages (e.g. a SEBI disclosure), even when the name has digits. */
+const CORPORATE = /(^|[\/-])(sebi|investors?|disclosures?|shareholders?|annual-reports?|corporate-governance|csr|agm|financials?)([\/.-]|$)/i;
 
 const decode = (s: string) => s.replace(/&amp;/g, "&");
 
@@ -382,6 +385,7 @@ export async function checkStoreUrl(inputUrl: string, fetcher: Fetcher, opts?: {
   let pageChecked = home.url || url;
   let productPage: string | undefined;
   let fetched = 0;
+  let opened = 0;
   for await (const candidate of productCandidates(fetcher, origin, home.url || url, robotsText, home.text, platform)) {
     if (fetched >= 6) break;
     fetched++;
@@ -393,7 +397,9 @@ export async function checkStoreUrl(inputUrl: string, fetcher: Fetcher, opts?: {
       const lu = new URL(landed);
       if (!looksLikeProductUrl(lu) || !sameSite(lu, origin)) continue;
     }
-    productPage ??= candidate;
+    opened++;
+    // Only name a page in the result if it really looks like a single product, not a policy or disclosure page.
+    if (!productPage && looksLikeProductUrl(new URL(candidate))) productPage = candidate;
     const found = findProducts(extractJsonLd(p.text));
     if (found.length) {
       products = found;
@@ -415,7 +421,11 @@ export async function checkStoreUrl(inputUrl: string, fetcher: Fetcher, opts?: {
       ? `Found Product markup with price on ${pageChecked}.`
       : prod
         ? `Found Product markup on ${pageChecked}, but without an offer price.`
-        : productPage ? `No Product markup found on ${productPage}.` : "Could not find a product page with Product markup.",
+        : productPage
+          ? `No Product markup found on ${productPage}.`
+          : opened
+            ? `Checked ${opened} page${opened === 1 ? "" : "s"} from the store; none had Product markup.`
+            : "Could not find a product page with Product markup.",
     fix: broken ? "Fix the Product JSON-LD so it is valid JSON (check it with Google's Rich Results Test). Usually a theme snippet has a stray brace or an unescaped quote." : prod && hasPrice ? undefined : "Add schema.org Product JSON-LD with name, image, offers (price, priceCurrency INR, availability). OpenHaat can generate it.",
   });
   const gtinValues = (o: any): string[] =>
