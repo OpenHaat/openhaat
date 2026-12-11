@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 — 2026-12-11
+
+- **Store trust signals** (`checkStoreTrust` in `@openhaat/core`, MCP tool `check_store_trust`, `GET /api/trust`): domain age (RDAP), HTTPS, return/refund, shipping, privacy and terms pages, contact details, business address with PIN code, registered company name or GSTIN with check-digit validation, grievance officer, discount levels (Shopify) and lookalike domains of known Indian brands. Reports evidence only, never a verdict.
+- **Report a store** page (`/report-a-store/`, `POST /api/store-report`): reports are saved privately to D1 for review and never published as-is. Optional Cloudflare Turnstile (`TURNSTILE_SECRET`).
+- Website shows trust signals under every store check. Trust checks are saved to D1 (`store_trust`), one row per store.
+
 ## 0.1.7 — 2026-12-11
 
 - Store checker: skips index, terms, contact, about, reviews and category pages when looking for a product page; bare `.html` pages count only if the name looks like a product.

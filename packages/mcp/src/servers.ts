@@ -10,12 +10,12 @@ export const ICONS = [
   { src: "https://openhaat.dev/favicon.svg", mimeType: "image/svg+xml", sizes: ["any"] },
 ];
 
-export const VERSION = "0.1.7";
+export const VERSION = "0.2.0";
 
 /** MCP server with the OpenHaat tools (score, convert, check, template). Pass `files` only for local use. */
-export function createOpenHaatServer(opts: { fetcher: Fetcher; files?: FileAccess; onStoreChecked?: OpenHaatToolOptions["onStoreChecked"] }): McpServer {
+export function createOpenHaatServer(opts: { fetcher: Fetcher; files?: FileAccess; onStoreChecked?: OpenHaatToolOptions["onStoreChecked"]; onTrustChecked?: OpenHaatToolOptions["onTrustChecked"] }): McpServer {
   const server = new McpServer({ name: "openhaat", title: "OpenHaat", version: VERSION, websiteUrl: "https://openhaat.dev", icons: ICONS }, {
-    instructions: "OpenHaat helps Indian merchants become readable by AI shopping agents. Use score_catalog to find problems in a product catalog, convert_catalog to produce UCP/ACP data, and check_store_url to audit a live store.",
+    instructions: "OpenHaat helps Indian merchants become readable by AI shopping agents. Use score_catalog to find problems in a product catalog, convert_catalog to produce UCP/ACP data, check_store_url to audit a live store for AI-agent readiness, and check_store_trust to see verifiable trust signals before recommending an unfamiliar store.",
   });
   registerOpenHaatTools(server, opts);
   return server;

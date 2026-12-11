@@ -19,3 +19,8 @@ export {
   type Fetcher, type FetchResult, type StoreCheck, type StoreCheckResult, type CheckStatus,
 } from "./check.js";
 export { templateCsv, TEMPLATE_COLUMNS } from "./template.js";
+export {
+  checkStoreTrust, isGstinChecksumValid, lookalikeOf, registrableDomain,
+  type TrustCheckResult, type TrustSignal,
+} from "./trust.js";
+export { KNOWN_BRAND_DOMAINS } from "./brands.js";

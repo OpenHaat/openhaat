@@ -4,13 +4,15 @@
  *   /                 website (static assets from packages/web/dist)
  *   /api/health       health check
  *   /api/check?url=   store readiness check (JSON)
+ *   /api/trust?url=   store trust signals (JSON)
+ *   /api/store-report POST a report about a store (saved privately for review)
  *   /mcp              OpenHaat MCP tools (stateless Streamable HTTP)
  *   /ucp/mcp?feed=    UCP catalog MCP endpoint for any published UCP feed
  *   /demo/            demo store with a UCP profile
  */
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { buildSite, checkStoreUrl, readCsv, type Fetcher, type SiteFiles, type StoreCheckResult, type UcpProduct } from "@openhaat/core";
-import { saveCheck } from "./db.js";
+import { buildSite, checkStoreTrust, checkStoreUrl, readCsv, type Fetcher, type SiteFiles, type StoreCheckResult, type UcpProduct } from "@openhaat/core";
+import { REPORT_REASONS, saveCheck, saveReport, saveTrust } from "./db.js";
 import { createOpenHaatServer, createUcpCatalogServer, isUcpFeed, VERSION } from "@openhaat/mcp/servers";
 import demoCsv from "../../../examples/grocery.csv";
 
@@ -19,6 +21,19 @@ export interface Env {
   PUBLIC_URL?: string;
   /** Optional D1 database for saving store checks. Without it, nothing is saved. */
   DB?: D1Database;
+  /** Optional Cloudflare Turnstile secret. When set, store reports must include a valid Turnstile token. */
+  TURNSTILE_SECRET?: string;
+}
+
+async function turnstileOk(env: Env, token: unknown, ip: string | null): Promise<boolean> {
+  if (!env.TURNSTILE_SECRET) return true;
+  if (typeof token !== "string" || !token) return false;
+  const form = new FormData();
+  form.append("secret", env.TURNSTILE_SECRET);
+  form.append("response", token);
+  if (ip) form.append("remoteip", ip);
+  const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
+  return ((await r.json()) as { success?: boolean }).success === true;
 }
 type Fetcher_ = { fetch(req: Request): Promise<Response> };
 
@@ -161,9 +176,34 @@ export default {
         return json(result);
       }
 
+      if (path === "/api/trust") {
+        const target = url.searchParams.get("url");
+        if (!target) return json({ error: "Pass ?url=" }, 400);
+        if (limited(req, "trust")) return json({ error: "Too many checks. Try again in a minute." }, 429);
+        const result = await checkStoreTrust(target, checkFetcher);
+        if (env.DB) ctx.waitUntil(saveTrust(env.DB, result).catch(() => undefined));
+        return json(result);
+      }
+
+      if (path === "/api/store-report") {
+        if (req.method === "GET") return json({ reasons: REPORT_REASONS });
+        if (req.method !== "POST") return json({ error: "Use POST" }, 405);
+        if (limited(req, "report", 5)) return json({ error: "Too many reports. Try again in a minute." }, 429);
+        if (!env.DB) return json({ error: "Reports are not available right now." }, 503);
+        let body: Record<string, unknown>;
+        try {
+          body = (await req.json()) as Record<string, unknown>;
+        } catch {
+          return json({ error: "Send JSON." }, 400);
+        }
+        if (!(await turnstileOk(env, body.turnstileToken, req.headers.get("cf-connecting-ip")))) return json({ error: "Please complete the check and try again." }, 400);
+        const res = await saveReport(env.DB, { url: String(body.url ?? ""), reason: String(body.reason ?? ""), details: body.details as string, contact: body.contact as string });
+        return json(res, res.ok ? 200 : 400);
+      }
+
       if (path === "/mcp" || path === "/mcp/") {
         if (req.method === "POST" && limited(req, "mcp", 60)) return json({ jsonrpc: "2.0", error: { code: -32000, message: "Rate limited" }, id: null }, 429);
-        return handleMcp(req, () => createOpenHaatServer({ fetcher: checkFetcher, onStoreChecked: save("mcp") }));
+        return handleMcp(req, () => createOpenHaatServer({ fetcher: checkFetcher, onStoreChecked: save("mcp"), onTrustChecked: (r) => { if (env.DB) ctx.waitUntil(saveTrust(env.DB, r).catch(() => undefined)); } }));
       }
 
       if (path === "/ucp/mcp") {

@@ -111,6 +111,7 @@ Add `"--catalog", "products.xlsx"` to the args to also serve that catalog throug
 | Tool | What it does |
 |---|---|
 | `check_store_url` | Scores a live store: product markup, barcodes, UCP profile, robots.txt, llms.txt, sitemap |
+| `check_store_trust` | Lists verifiable trust signals: domain age, policies, contact details, address, GSTIN check digit, grievance officer, lookalike domains |
 | `score_catalog` | Finds missing or invalid fields in a CSV/Excel catalog, with fixes |
 | `convert_catalog` | Converts a catalog to UCP products, an ACP feed and schema.org JSON-LD |
 | `get_catalog_template` | Returns a starter catalog sheet with the right columns |

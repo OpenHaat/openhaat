@@ -1,7 +1,7 @@
 import "./style.css";
 import {
   buildSite, readCsv, readRecords, readRows, scoreCatalog, templateCsv,
-  type Catalog, type Issue, type ScoreResult, type StoreCheckResult,
+  type Catalog, type Issue, type ScoreResult, type StoreCheckResult, type TrustCheckResult,
 } from "@openhaat/core";
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
@@ -63,14 +63,40 @@ $("#url-form").addEventListener("submit", async (e) => {
   if (!url) return;
   showLoading(`Checking ${url}… this takes about 10 seconds.`);
   try {
+    const trust = fetch(`/api/trust?url=${encodeURIComponent(url)}`).then((r) => (r.ok ? (r.json() as Promise<TrustCheckResult>) : undefined)).catch(() => undefined);
     const res = await fetch(`/api/check?url=${encodeURIComponent(url)}`);
     if (res.status === 429) throw new Error("Too many checks from your network. Please wait a minute.");
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? `Check failed (HTTP ${res.status}).`);
-    renderStore(await res.json());
+    const checked = (await res.json()) as StoreCheckResult;
+    renderStore(checked);
+    if (checked.reachable) {
+      const box = document.querySelector<HTMLElement>("#trust");
+      if (box) {
+        box.innerHTML = `<p class="loading">Checking trust signals…</p>`;
+        const t = await trust;
+        box.innerHTML = t ? renderTrust(t) : "";
+      }
+    }
   } catch (err) {
     result.innerHTML = `<p class="error">${esc((err as Error).message)}</p>`;
   }
 });
+
+const LEVEL_TEXT = {
+  strong: "Most trust signals are in place.",
+  "some-gaps": "Some trust signals are missing.",
+  "many-gaps": "Many trust signals are missing. Look closer before buying, or before recommending this store.",
+  unknown: "Trust signals could not be checked.",
+};
+
+function renderTrust(t: TrustCheckResult) {
+  if (!t.reachable) return "";
+  const icon = { pass: "✓", warn: "!", fail: "✕", info: "i" };
+  return `<h3>Trust signals <span class="muted">${t.present} of ${t.applicable} present</span></h3>
+    <p class="trust-level ${t.level}">${esc(LEVEL_TEXT[t.level])}</p>
+    <ul class="checks">${t.signals.map((c) => `<li class="${c.status}"><span class="icon">${icon[c.status]}</span><div><strong>${esc(c.label)}</strong><p>${esc(c.detail)}</p>${c.fix && c.status !== "pass" ? `<p class="fix">${esc(c.fix)}</p>` : ""}</div></li>`).join("")}</ul>
+    <p class="hint">Trust signals are facts we could verify on the public site. A missing signal is a reason to look closer, not proof that a store is fake. Had a bad experience with a store? <a href="/report-a-store/?url=${encodeURIComponent(t.host)}">Report it</a>.</p>`;
+}
 
 function renderStore(r: StoreCheckResult) {
   const icon = { pass: "✓", warn: "!", fail: "✕", info: "i" };
@@ -78,6 +104,7 @@ function renderStore(r: StoreCheckResult) {
     <div><h2>${esc(r.url)}</h2><p>${r.reachable ? `${r.platform ? `Platform: ${esc(r.platform)} · ` : ""}checked ${new Date(r.checkedAt).toLocaleString("en-IN")}` : "Could not reach this store."}</p>
     ${r.productPage ? `<p class="muted">Product page checked: ${esc(r.productPage)}</p>` : ""}</div></div>
     <ul class="checks">${r.checks.map((c) => `<li class="${c.status}"><span class="icon">${icon[c.status]}</span><div><strong>${esc(c.label)}</strong><p>${esc(c.detail)}</p>${c.fix && c.status !== "pass" ? `<p class="fix">${esc(c.fix)}</p>` : ""}</div></li>`).join("")}</ul>
+    <div id="trust" class="trust"></div>
     ${r.reachable ? helpBox(`Help with my store (${r.score}/100)`, [`We checked ${r.url} on openhaat.dev and it scored ${r.score}/100 (grade ${r.grade}).`, ...(() => { const gaps = r.checks.filter((c) => c.status === "fail" || c.status === "warn").map((c) => `- ${c.label}`); return gaps.length ? [`Checks to fix:`, ...gaps] : []; })()], r.score) : ""}
     <div class="cta"><p><strong>Fix it in minutes:</strong> export your products to Excel and check the file here. OpenHaat generates the structured data, feeds and llms.txt for you.</p>
     <button class="secondary" id="go-file">Check my catalog file</button></div>`;

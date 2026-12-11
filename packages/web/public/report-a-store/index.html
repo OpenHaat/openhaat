@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Report an online store · OpenHaat</title>
+<meta name="description" content="Paid but never received your order? Report a suspicious or fake online store in India. Reports are reviewed privately and help AI shopping assistants avoid bad stores.">
+<link rel="canonical" href="https://openhaat.dev/report-a-store/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+:root{--ink:#1c1917;--muted:#6b6560;--line:#e7e2dc;--paper:#fffdf9;--bg:#f7f3ee;--accent:#c2410c}
+*{box-sizing:border-box}body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+a{color:var(--accent)}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px clamp(16px,4vw,40px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem;color:var(--ink);text-decoration:none}
+.logo{width:26px;height:26px;border-radius:7px;background:var(--accent);display:inline-block;position:relative}
+.logo::after{content:"";position:absolute;left:6px;right:6px;top:7px;bottom:6px;border:2.5px solid #fff;border-bottom:0;border-radius:3px 3px 0 0}
+main{max-width:640px;margin:0 auto;padding:12px clamp(16px,4vw,24px) 60px}
+h1{font-size:clamp(1.8rem,5vw,2.4rem);line-height:1.15;margin:20px 0 10px}
+.lede{color:#3f3a36;font-size:1.08rem}
+form{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px;margin-top:22px;display:grid;gap:16px}
+label{font-weight:600;display:grid;gap:6px}
+label small{font-weight:400;color:var(--muted)}
+input,select,textarea{font:inherit;padding:11px 12px;border:1px solid #d6cfc6;border-radius:10px;background:#fff;width:100%}
+textarea{min-height:120px;resize:vertical}
+button{font:inherit;font-weight:600;padding:13px 18px;border-radius:10px;border:0;background:var(--accent);color:#fff;cursor:pointer}
+button[disabled]{opacity:.6;cursor:default}
+.note{font-size:.92rem;color:var(--muted)}
+.msg{padding:12px 14px;border-radius:10px;font-weight:600}
+.msg.ok{background:#ecfdf3;color:#15803d}.msg.err{background:#fef2f2;color:#b91c1c}
+.help{margin-top:26px;font-size:.95rem}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="/"><span class="logo" aria-hidden="true"></span>OpenHaat</a><a href="/#check">Check a store</a></header>
+<main>
+<h1>Report an online store</h1>
+<p class="lede">Paid but never got your order? Received a fake product? Tell us. Reports help us spot fake and risky stores so AI shopping assistants, and other shoppers, can avoid them.</p>
+<form id="f">
+  <label>Store website <small>For example: mystore.in or a link to the product page</small>
+    <input id="url" name="url" required placeholder="mystore.in" autocomplete="off"></label>
+  <label>What happened?
+    <select id="reason" name="reason" required>
+      <option value="">Choose one</option>
+      <option value="not_delivered">Paid but the order never arrived</option>
+      <option value="fake_product">Fake, counterfeit or very different product</option>
+      <option value="no_refund">Refund or return refused</option>
+      <option value="payment_scam">Phishing, payment or UPI scam</option>
+      <option value="impersonation">Pretends to be another brand</option>
+      <option value="misleading">Misleading prices or offers</option>
+      <option value="other">Something else</option>
+    </select></label>
+  <label>Details <small>Dates, amounts, what the store said. Please don't include card numbers, OTPs or anyone else's personal details.</small>
+    <textarea id="details" name="details" maxlength="2000"></textarea></label>
+  <label>Your email or phone <small>Optional, only so we can ask a follow-up question</small>
+    <input id="contact" name="contact" maxlength="200" autocomplete="email"></label>
+  <div id="msg" role="status" aria-live="polite"></div>
+  <button id="send" type="submit">Send report</button>
+  <p class="note">Reports are reviewed privately. We never publish a store as fake based on one report, and we never share your contact details.</p>
+</form>
+<div class="help">
+  <p><strong>Lost money?</strong> Report it to your bank straight away, and to India's cybercrime helpline <strong>1930</strong> or <a href="https://cybercrime.gov.in" rel="noopener">cybercrime.gov.in</a>. For refund disputes, the National Consumer Helpline is <strong>1915</strong>.</p>
+  <p><strong>Run a store and think a report about you is wrong?</strong> Email <a href="mailto:hello@openhaat.dev?subject=Store%20report%20review">hello@openhaat.dev</a>.</p>
+</div>
+</main>
+<script>
+const q = new URLSearchParams(location.search).get("url");
+if (q) document.getElementById("url").value = q;
+const msg = document.getElementById("msg"), btn = document.getElementById("send");
+document.getElementById("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  btn.disabled = true; msg.className = ""; msg.textContent = "Sending…";
+  const body = Object.fromEntries(new FormData(e.target).entries());
+  try {
+    const r = await fetch("/api/store-report", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.error || "Could not send the report. Please try again.");
+    e.target.reset(); msg.className = "msg ok"; msg.textContent = "Thank you. Your report has been received and will be reviewed.";
+  } catch (err) { msg.className = "msg err"; msg.textContent = err.message; }
+  btn.disabled = false;
+});
+</script>
+</body>
+</html>

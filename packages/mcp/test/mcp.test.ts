@@ -57,7 +57,7 @@ describe("OpenHaat tools MCP server", () => {
   it("does not expose file paths on a public server", async () => {
     const client = await connect(createOpenHaatServer({ fetcher }));
     const tools = (await client.listTools()).tools;
-    expect(tools.map((t) => t.name).sort()).toEqual(["check_store_url", "convert_catalog", "get_catalog_template", "score_catalog"]);
+    expect(tools.map((t) => t.name).sort()).toEqual(["check_store_trust", "check_store_url", "convert_catalog", "get_catalog_template", "score_catalog"]);
     const score = tools.find((t) => t.name === "score_catalog")!;
     expect(Object.keys((score.inputSchema as any).properties)).not.toContain("path");
   });

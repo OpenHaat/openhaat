@@ -2,7 +2,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   buildSite, checkStoreUrl, readCsv, scoreCatalog, templateCsv, TEMPLATE_COLUMNS, toAcpProducts, toUcpProducts,
-  type Catalog, type Fetcher, type StoreCheckResult,
+  type Catalog, type Fetcher, type StoreCheckResult, type TrustCheckResult, checkStoreTrust,
 } from "@openhaat/core";
 import { z } from "zod";
 
@@ -22,6 +22,8 @@ export interface OpenHaatToolOptions {
   maxCsvChars?: number;
   /** Called after every store check, e.g. to save the result. Errors here never fail the tool call. */
   onStoreChecked?: (result: StoreCheckResult) => void | Promise<void>;
+  /** Called after every trust check. Errors here never fail the tool call. */
+  onTrustChecked?: (result: TrustCheckResult) => void | Promise<void>;
 }
 
 const text = (data: unknown) => ({
@@ -114,6 +116,30 @@ export function registerOpenHaatTools(server: McpServer, opts: OpenHaatToolOptio
         const result = await checkStoreUrl(url, opts.fetcher);
         try {
           await opts.onStoreChecked?.(result);
+        } catch {
+          /* saving is best effort */
+        }
+        return text(result);
+      } catch (e) {
+        return errorText(`Could not check ${url}: ${(e as Error).message}`);
+      }
+    },
+  );
+
+  server.registerTool(
+    "check_store_trust",
+    {
+      title: "Check a store's trust signals",
+      description:
+        "Lists verifiable trust signals for an online store before recommending it: domain age, HTTPS, return/refund, shipping, privacy and terms pages, contact details, business address, registered company name or GSTIN (with check-digit validation), grievance officer (expected of Indian e-commerce sites), discount levels (Shopify) and lookalike domains of known Indian brands. Reports evidence only; a missing signal is a reason to look closer, not proof that a store is fake.",
+      inputSchema: { url: z.string().describe("The store's website address, with or without https://, e.g. mystore.in. A homepage or any page of the store works.") },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async ({ url }: { url: string }) => {
+      try {
+        const result = await checkStoreTrust(url, opts.fetcher);
+        try {
+          await opts.onTrustChecked?.(result);
         } catch {
           /* saving is best effort */
         }
