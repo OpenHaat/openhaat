@@ -36,6 +36,11 @@ jobs:
           # Already-published versions are skipped so a re-run can finish the rest.
           for f in ./out/openhaat-core-*.tgz ./out/openhaat-mcp-*.tgz ./out/openhaat-[0-9]*.tgz; do
             name=$(tar -xOzf "$f" package/package.json | node -p "const p=JSON.parse(require('fs').readFileSync(0));p.name+'@'+p.version")
-            if npm view "$name" version >/dev/null 2>&1; then echo "skip $name (already on npm)"; continue; fi
-            npm publish "$f" --access public --provenance
+            if npm view "$name" version --prefer-online >/dev/null 2>&1; then echo "skip $name (already on npm)"; continue; fi
+            if ! npm publish "$f" --access public --provenance; then
+              # The registry can take a few minutes to show a new version, so a re-run may try to publish it again.
+              sleep 20
+              if npm view "$name" version --prefer-online >/dev/null 2>&1; then echo "skip $name (published earlier)"; continue; fi
+              exit 1
+            fi
           done
