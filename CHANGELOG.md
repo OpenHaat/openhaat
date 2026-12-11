@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Website and hosted MCP server save each store check (store address and result only) to Cloudflare D1, one row per store plus one score per store per day. See `docs/DATA.md`.
+- Website: "Need help fixing this?" box under check results.
+
 ## 0.1.6 — 2026-12-10
 
 - MCP: every tool argument now has a description (agents choose tools and fill arguments from these), and the server advertises a title, website and icons. A test enforces documented arguments.

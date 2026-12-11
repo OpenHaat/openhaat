@@ -9,13 +9,16 @@
  *   /demo/            demo store with a UCP profile
  */
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { buildSite, checkStoreUrl, readCsv, type Fetcher, type SiteFiles, type UcpProduct } from "@openhaat/core";
+import { buildSite, checkStoreUrl, readCsv, type Fetcher, type SiteFiles, type StoreCheckResult, type UcpProduct } from "@openhaat/core";
+import { saveCheck } from "./db.js";
 import { createOpenHaatServer, createUcpCatalogServer, isUcpFeed, VERSION } from "@openhaat/mcp/servers";
 import demoCsv from "../../../examples/grocery.csv";
 
 export interface Env {
   ASSETS: Fetcher_;
   PUBLIC_URL?: string;
+  /** Optional D1 database for saving store checks. Without it, nothing is saved. */
+  DB?: D1Database;
 }
 type Fetcher_ = { fetch(req: Request): Promise<Response> };
 
@@ -137,7 +140,10 @@ const MIME: Record<string, string> = {
 };
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const save = (source: "web" | "mcp") => (r: StoreCheckResult) => {
+      if (env.DB) ctx.waitUntil(saveCheck(env.DB, r, source).catch(() => undefined));
+    };
     const url = new URL(req.url);
     const publicUrl = (env.PUBLIC_URL || url.origin).replace(/\/+$/, "");
     const path = url.pathname;
@@ -150,12 +156,14 @@ export default {
         const target = url.searchParams.get("url");
         if (!target) return json({ error: "Pass ?url=" }, 400);
         if (limited(req, "check")) return json({ error: "Too many checks. Try again in a minute." }, 429);
-        return json(await checkStoreUrl(target, checkFetcher));
+        const result = await checkStoreUrl(target, checkFetcher);
+        save("web")(result);
+        return json(result);
       }
 
       if (path === "/mcp" || path === "/mcp/") {
         if (req.method === "POST" && limited(req, "mcp", 60)) return json({ jsonrpc: "2.0", error: { code: -32000, message: "Rate limited" }, id: null }, 429);
-        return handleMcp(req, () => createOpenHaatServer({ fetcher: checkFetcher }));
+        return handleMcp(req, () => createOpenHaatServer({ fetcher: checkFetcher, onStoreChecked: save("mcp") }));
       }
 
       if (path === "/ucp/mcp") {

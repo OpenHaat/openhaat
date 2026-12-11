@@ -2,7 +2,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   buildSite, checkStoreUrl, readCsv, scoreCatalog, templateCsv, TEMPLATE_COLUMNS, toAcpProducts, toUcpProducts,
-  type Catalog, type Fetcher,
+  type Catalog, type Fetcher, type StoreCheckResult,
 } from "@openhaat/core";
 import { z } from "zod";
 
@@ -20,6 +20,8 @@ export interface OpenHaatToolOptions {
   fetcher: Fetcher;
   /** Max CSV size accepted inline, in characters. */
   maxCsvChars?: number;
+  /** Called after every store check, e.g. to save the result. Errors here never fail the tool call. */
+  onStoreChecked?: (result: StoreCheckResult) => void | Promise<void>;
 }
 
 const text = (data: unknown) => ({
@@ -109,7 +111,13 @@ export function registerOpenHaatTools(server: McpServer, opts: OpenHaatToolOptio
     },
     async ({ url }: { url: string }) => {
       try {
-        return text(await checkStoreUrl(url, opts.fetcher));
+        const result = await checkStoreUrl(url, opts.fetcher);
+        try {
+          await opts.onStoreChecked?.(result);
+        } catch {
+          /* saving is best effort */
+        }
+        return text(result);
       } catch (e) {
         return errorText(`Could not check ${url}: ${(e as Error).message}`);
       }

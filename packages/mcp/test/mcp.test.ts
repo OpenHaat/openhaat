@@ -113,3 +113,14 @@ describe("tool documentation for agents", () => {
     expect(info.icons?.[0]?.src).toMatch(/^https:\/\/openhaat\.dev\//);
   });
 });
+
+describe("onStoreChecked hook", () => {
+  it("receives every store check result and never breaks the tool", async () => {
+    const seen: string[] = [];
+    const fetcher = async (url: string) => ({ status: 404, url, text: "" });
+    const client = await connect(createOpenHaatServer({ fetcher, onStoreChecked: (r) => { seen.push(r.url); throw new Error("db down"); } }));
+    const res: any = await client.callTool({ name: "check_store_url", arguments: { url: "shop.example.in" } });
+    expect(seen).toHaveLength(1);
+    expect(res.isError).toBeFalsy();
+  });
+});
